@@ -1,6 +1,7 @@
 package com.raaveinm.picasso
 
 import android.app.Application
+import com.raaveinm.features.notification.androidNotificationModule
 import com.raaveinm.core.database.DatabaseFactory
 import com.raaveinm.core.database.databaseModule
 import com.raaveinm.core.datastore.auth.AuthDataStoreFactory
@@ -16,6 +17,7 @@ class PicassoApplication : Application() {
         initKoin {
             androidContext(this@PicassoApplication)
             modules(
+                androidNotificationModule(this@PicassoApplication),
                 databaseModule(DatabaseFactory(this@PicassoApplication)),
                 authDataStoreModule(AuthDataStoreFactory(this@PicassoApplication))
             )

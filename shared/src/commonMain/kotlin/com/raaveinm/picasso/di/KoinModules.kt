@@ -1,5 +1,8 @@
 package com.raaveinm.picasso.di
 
+import com.raaveinm.features.notification.BackgroundConnection
+import com.raaveinm.picasso.data.sync.ChatNotifications
+import com.raaveinm.picasso.data.sync.MessagingRuntime
 import com.raaveinm.features.impl_webrtc.CallManager
 import com.raaveinm.features.impl_webrtc.signaling.SignalingClient
 import com.raaveinm.picasso.data.ApiClient
@@ -69,6 +72,9 @@ private val sharedModule = module {
     single<ChatTransport> { get<ChatSocket>() }
     single { ProfilesRepository(get(), get(), get()) }
     single<ProfileHydrator> { get<ProfilesRepository>() }
+    single { ChatNotifications(get(), get(), get(), get(), get<SyncCoordinator>().state) }
+    single { MessagingRuntime(get(), get(), get(), get()) }
+    single<BackgroundConnection> { get<MessagingRuntime>() }
     single { ChatRepository(get(), get(), get(), get(), get()) }
     single { ContactsRepository(get(), get(), get(), get(), get(), get()) }
     single {
@@ -83,7 +89,8 @@ private val sharedModule = module {
             isSessionRejected = { context ->
                 (get<ContactsApi>().contacts(context) as? ApiResult.Rejected)?.status == 401
             },
-            onSessionRejected = { context -> get<AuthRepository>().forgetRejectedSession(context.serverId, context.token) }
+            onSessionRejected = { context -> get<AuthRepository>().forgetRejectedSession(context.serverId, context.token) },
+            onIncomingStored = { context, incoming -> get<ChatNotifications>().onIncoming(context, incoming) },
         )
     }
     single { SignedOutCacheGuard(get<AuthRepository>().session, get(), get()) }

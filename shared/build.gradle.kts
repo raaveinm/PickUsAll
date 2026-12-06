@@ -102,6 +102,7 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
 
             implementation(project(":core:designsystem"))
+            api(project(":features:notification"))
             implementation(project(":core:model"))
             implementation(project(":core:database"))
             implementation(project(":core:datastore"))

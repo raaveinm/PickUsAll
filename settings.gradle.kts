@@ -1,5 +1,6 @@
 @file:Suppress("UnstableApiUsage")
 
+include(":features:notification")
 include(":features:webview")
 include(":core:datastore")
 include(":features:impl-webrtc")

@@ -144,4 +144,6 @@
     <string name="webview_stop">Stop</string>
     <string name="webview_retry">Try again</string>
     <string name="webview_error">Unable to load the page: %1$s</string>
+    <string name="notification_unknown_sender">New message</string>
+    <string name="notification_new_messages">New messages: %1$d</string>
 </resources>

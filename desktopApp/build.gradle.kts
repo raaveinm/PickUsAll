@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":shared"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
+    implementation(project(":features:notification"))
     implementation(project(":core:model"))
     implementation(libs.ktor.client.okhttp)
     implementation(platform(libs.koin.bom))

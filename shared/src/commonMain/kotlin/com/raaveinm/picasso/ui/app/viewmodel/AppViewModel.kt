@@ -11,8 +11,6 @@ import com.raaveinm.picasso.data.repository.AuthRepository
 import com.raaveinm.picasso.data.auth.secureNonce
 import com.raaveinm.picasso.data.repository.LoginError
 import com.raaveinm.picasso.data.repository.LoginFailure
-import com.raaveinm.picasso.data.sync.ServerCacheGuard
-import com.raaveinm.picasso.data.sync.SignedOutCacheGuard
 import com.raaveinm.picasso.data.sync.SyncCoordinator
 import com.raaveinm.picasso.ui.actions.ClipboardHelper
 import com.raaveinm.picasso.ui.navigation.SideWindow
@@ -68,8 +66,6 @@ class AppViewModel(
     private val authRepository: AuthRepository,
     private val userDao: UserDao,
     private val syncCoordinator: SyncCoordinator,
-    private val signedOutCacheGuard: SignedOutCacheGuard,
-    private val serverCacheGuard: ServerCacheGuard,
     private val callManager: CallManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AppUiState())
@@ -80,9 +76,7 @@ class AppViewModel(
     private var incomingCallRequestId: String? = null
 
     init {
-        signedOutCacheGuard.start()
-        serverCacheGuard.start()
-        syncCoordinator.start()
+        // MessagingRuntime owns connection/cache startup independently of this UI model.
 
         callManager.incomingCall
             .onEach(::onIncomingCallChanged)

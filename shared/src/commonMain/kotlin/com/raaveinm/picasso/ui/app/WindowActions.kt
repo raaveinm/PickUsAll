@@ -24,7 +24,8 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class WindowActions(
     val onQuit: (() -> Unit)? = null,       // terminate the app (desktop: exitApplication)
-    val onMinimize: (() -> Unit)? = null    // iconify the window (desktop: WindowState.isMinimized)
+    val onMinimize: (() -> Unit)? = null,   // iconify the window (desktop: WindowState.isMinimized)
+    val onRestore: (() -> Unit)? = null,    // show and focus the desktop window after a notification click
 ) {
     companion object {
         val Unsupported: WindowActions = WindowActions()

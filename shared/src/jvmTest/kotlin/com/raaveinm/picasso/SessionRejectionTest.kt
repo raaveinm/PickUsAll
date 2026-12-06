@@ -118,6 +118,19 @@ class SessionRejectionTest {
         assertEquals(context, active.value)
     }
 
+    @Test
+    fun `stopping the runtime allows a later service owner to start a new connection`() = runBlocking {
+        val sync: SyncCoordinator = coordinator(rejected = false) { }
+        sync.start()
+        withTimeout(5_000L) { while (socket.attempts.get() < 1) kotlinx.coroutines.delay(10L) }
+        sync.stop()
+        assertEquals(com.raaveinm.picasso.data.sync.ConnectionState.DISCONNECTED, sync.state.value)
+        sync.start()
+        withTimeout(5_000L) { while (socket.attempts.get() < 2) kotlinx.coroutines.delay(10L) }
+        sync.stop()
+        assertEquals(2, socket.attempts.get())
+    }
+
     /** Every handshake fails, the way a 401 on the upgrade (or no network) does. */
     private class RefusingTransport : ChatTransport {
         val attempts = AtomicInteger(0)

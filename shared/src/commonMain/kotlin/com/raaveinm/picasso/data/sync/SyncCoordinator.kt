@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -52,7 +53,8 @@ class SyncCoordinator(
     private val onNothingToConnect: () -> Unit = {},
     private val isSessionRejected: suspend (ServerContext) -> Boolean = { false }, // asks the server whether a failed connect was a 401
     private val onSessionRejected: suspend (ServerContext) -> Unit = {},           // forgets that context's session, which makes the context go null
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val onIncomingStored: suspend (ServerContext, com.raaveinm.picasso.data.server.IncomingChat) -> Unit = { _, _ -> },
 ) {
     private val _state = MutableStateFlow(ConnectionState.DISCONNECTED)
     val state: StateFlow<ConnectionState> = _state
@@ -87,6 +89,12 @@ class SyncCoordinator(
                 }
             }
         }
+    }
+
+    /** Called by the serialized runtime owner when neither UI nor a service needs the socket. */
+    suspend fun stop() {
+        job?.cancelAndJoin()
+        job = null
     }
 
     /**
@@ -170,7 +178,9 @@ class SyncCoordinator(
             when (envelope.type) {
                 ChatFrameType.CHAT_ACK -> envelope.chatAck?.let { chatRepository.onAck(context, it) }
                 ChatFrameType.CHAT_NACK -> envelope.chatNack?.let { chatRepository.onNack(it) }
-                ChatFrameType.CHAT_MESSAGE_OUT -> envelope.chatMessageOut?.let { chatRepository.onIncoming(context, it) }
+                ChatFrameType.CHAT_MESSAGE_OUT -> envelope.chatMessageOut?.let { incoming ->
+                    if (chatRepository.onIncoming(context, incoming) != null) onIncomingStored(context, incoming)
+                }
                 ChatFrameType.MESSAGE_DELETED -> envelope.messageDeleted?.let { chatRepository.onDeleted(context, it) }
                 ChatFrameType.CONVERSATION_ADDED,
                 ChatFrameType.CONVERSATION_UPDATED -> envelope.conversation?.let {

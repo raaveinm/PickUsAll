@@ -1,5 +1,6 @@
 package com.raaveinm.picasso
 
+import com.raaveinm.features.notification.iosNotificationModule
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun MainViewController() = run {
     initKoin {
         modules(
+            iosNotificationModule(),
             databaseModule(DatabaseFactory()),
             authDataStoreModule(AuthDataStoreFactory())
         )

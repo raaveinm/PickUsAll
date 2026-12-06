@@ -2,6 +2,12 @@ package com.raaveinm.picasso
 
 import android.Manifest
 import android.os.Bundle
+import android.content.Intent
+import androidx.lifecycle.lifecycleScope
+import com.raaveinm.features.notification.AndroidNotificationService
+import com.raaveinm.features.notification.NotificationConnectionService
+import org.koin.mp.KoinPlatformTools
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +21,9 @@ import com.raaveinm.picasso.ui.navigation.SideWindowRequest
 import org.koin.compose.viewmodel.koinViewModel
 
 class MainActivity : ComponentActivity() {
+    private val notifications: AndroidNotificationService by lazy {
+        KoinPlatformTools.defaultContext().get().get<AndroidNotificationService>()
+    }
     private val requestRecordAudioPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             /* denied - mic capture just fails silently for now, no in-flow UX built yet */
@@ -24,8 +33,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Eager request so mic capture works once a call is started - see features:impl-webrtc.
-        requestRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
+        notifications.attach(this)
+        notifications.handleIntent(intent)
+        // Serialize permission dialogs instead of launching two overlapping requests.
+        lifecycleScope.launch {
+            notifications.requestPermission()
+            requestRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
 
         setContent {
             val appViewModel: AppViewModel = koinViewModel<AppViewModel>()
@@ -45,5 +59,26 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            startService(Intent(this, NotificationConnectionService::class.java))
+        } catch (error: IllegalStateException) {
+            // If the activity lost visibility during startup, its next onStart can retry.
+            android.util.Log.w("PicassoNotifications", "Background service start deferred", error)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        notifications.handleIntent(intent)
+    }
+
+    override fun onDestroy() {
+        notifications.detach(this)
+        super.onDestroy()
     }
 }

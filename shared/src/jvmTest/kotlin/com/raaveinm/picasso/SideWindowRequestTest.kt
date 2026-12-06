@@ -30,8 +30,6 @@ import com.raaveinm.picasso.data.server.ConversationsApi
 import com.raaveinm.picasso.data.server.ServerContext
 import com.raaveinm.picasso.data.server.ServerContextSource
 import com.raaveinm.picasso.data.server.ServerSelection
-import com.raaveinm.picasso.data.sync.ServerCacheGuard
-import com.raaveinm.picasso.data.sync.SignedOutCacheGuard
 import com.raaveinm.picasso.data.sync.SyncCoordinator
 import com.raaveinm.picasso.ui.app.viewmodel.AppViewModel
 import com.raaveinm.picasso.ui.navigation.SideWindow
@@ -134,14 +132,6 @@ class SideWindowRequestTest {
         authRepository = auth,
         userDao = database.getUserDao(),
         syncCoordinator = sync,
-        signedOutCacheGuard = SignedOutCacheGuard(auth.session, sync, database.getAccountDao(), scope),
-        serverCacheGuard = ServerCacheGuard(
-            selectedServerId = selection.server.map { it?.id },
-            settings = settings,
-            accountDao = database.getAccountDao(),
-            awaitIdle = sync::awaitIdle,
-            scope = scope,
-        ),
         callManager = callManager,
     )
     @Volatile

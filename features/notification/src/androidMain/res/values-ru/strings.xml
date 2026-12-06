@@ -1,0 +1,4 @@
+<resources>
+    <string name="notification_messages_channel">Сообщения</string>
+    <string name="notification_messages_description">Новые сообщения в чатах</string>
+</resources>

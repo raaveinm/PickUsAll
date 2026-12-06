@@ -301,23 +301,25 @@ class ChatRepository(
     suspend fun onAck(context: ServerContext, ack: ChatAck) = applyMessage(context, ack.message.conversationId, ack.message)
 
     /** Someone else's message, or this user's message sent from another device. */
-    suspend fun onIncoming(context: ServerContext, incoming: IncomingChat) =
+    suspend fun onIncoming(context: ServerContext, incoming: IncomingChat): Long? =
         applyMessage(context, incoming.message.conversationId, incoming.message)
 
     private suspend fun applyMessage(
         context: ServerContext,
         conversationRemoteId: String,
         wire: com.raaveinm.picasso.data.server.WireMessage
-    ) {
-        val message = wire.toServerMessage() ?: return
-        val remoteId = conversationRemoteId.toLongOrNull() ?: return
+    ): Long? {
+        val message = wire.toServerMessage() ?: return null
+        val remoteId = conversationRemoteId.toLongOrNull() ?: return null
         var localId = chatDao.localIdOf(context.serverId, remoteId)
+        val alreadyStored: Boolean = localId?.let { chatDao.findByRemoteId(it, message.remoteId) } != null
         if (localId == null) {
             // A message for a conversation we have not heard of: a full sync is the one reliable way to learn it.
             sync(context)
-            localId = chatDao.localIdOf(context.serverId, remoteId) ?: return
+            localId = chatDao.localIdOf(context.serverId, remoteId) ?: return null
         }
         chatDao.applyServerMessages(localId, listOf(message))
+        return localId.takeUnless { alreadyStored }
     }
 
     /** The server refused a send. A permanent refusal fails the row; a transient one leaves it PENDING for a retry. */

@@ -6,12 +6,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material.MaterialTheme
+import com.raaveinm.features.notification.desktopNotificationModule
+import com.raaveinm.features.notification.NotificationService
+import com.raaveinm.picasso.data.sync.MessagingRuntime
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -72,12 +76,19 @@ import kotlin.time.Duration.Companion.milliseconds
 fun main() {
     initKoin {
         modules(
+            desktopNotificationModule(),
             databaseModule(DatabaseFactory()),
             authDataStoreModule(AuthDataStoreFactory())
         )
     }
 
     val behaviourSettingsStore: BehaviourSettingsStore = GlobalContext.get().get()
+
+    val runtime: MessagingRuntime = GlobalContext.get().get()
+    val notifications: NotificationService = GlobalContext.get().get()
+    // Desktop keeps the socket even when hiding the window stops its UI lifecycle.
+    runtime.acquire("desktop_process")
+    Runtime.getRuntime().addShutdownHook(Thread { notifications.close() })
 
     application {
         val windowName = "${stringResource(Res.string.app_name)} " +
@@ -130,8 +141,21 @@ fun main() {
         val quickNavFlow = remember { quickNavRequests.receiveAsFlow() }
         val navigate: (QuickDestination) -> Unit = { quickNavRequests.trySend(it) }
 
+        val notificationWindowScope: CoroutineScope = rememberCoroutineScope()
         val windowActions: WindowActions = remember {
-            WindowActions(onQuit = onQuit, onMinimize = onMinimize)
+            WindowActions(
+                onQuit = onQuit,
+                onMinimize = onMinimize,
+                onRestore = {
+                    isVisible = true
+                    windowState.requestMinimized(false)
+                    notificationWindowScope.launch {
+                        isOnTop = true
+                        delay(50.milliseconds)
+                        isOnTop = false
+                    }
+                },
+            )
         }
 
         if (!behaviourSettings.isHiddenTrayIcon) {

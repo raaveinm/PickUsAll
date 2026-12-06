@@ -22,6 +22,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.raaveinm.features.notification.NotificationService
+import com.raaveinm.picasso.data.sync.ChatNotifications
+import com.raaveinm.picasso.data.sync.MessagingRuntime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -121,6 +128,26 @@ private fun AppContent(
     quickNavRequests: Flow<QuickDestination>,
     appViewModel: AppViewModel,
 ) {
+    val runtime: MessagingRuntime = koinInject()
+    val notifications: NotificationService = koinInject()
+    val chatNotifications: ChatNotifications = koinInject()
+    val lifecycle: Lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, runtime) {
+        fun update() {
+            val started: Boolean = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            chatNotifications.setForeground(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+            if (started) runtime.acquire("app_ui") else runtime.release("app_ui")
+        }
+        val observer: LifecycleEventObserver = LifecycleEventObserver { _, _ -> update() }
+        lifecycle.addObserver(observer)
+        update()
+        onDispose {
+            lifecycle.removeObserver(observer)
+            chatNotifications.setForeground(false)
+            runtime.release("app_ui")
+        }
+    }
+    LaunchedEffect(notifications) { notifications.requestPermission() }
     val canvasViewModel = koinViewModel<CanvasViewModel>()
     val chatViewModel = koinViewModel<ChatViewModel>()
     val settingsViewModel = koinViewModel<SettingsViewModel>()
@@ -186,6 +213,16 @@ private fun AppContent(
                 launchSingleTop = true
             }
             appViewModel.selectTab(ChatTab)
+        }
+
+        LaunchedEffect(notifications, windowActions) {
+            notifications.activations.collect { activation ->
+                windowActions.onRestore?.invoke()
+                chatNotifications.activate(activation)?.let { localId ->
+                    appViewModel.setSideBarExpanded(false)
+                    openChat(localId)
+                }
+            }
         }
 
         ///////////////////////////////////////////////
