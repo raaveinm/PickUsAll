@@ -140,7 +140,7 @@ while ($true) {
                 $notification = $command.notification
                 $tag = TagFor $notification.id
                 $title = [Security.SecurityElement]::Escape([string] $notification.title)
-                $body = [Security.SecurityElement]::Escape([string] $notification.body)
+                $body = [Security.SecurityElement]::Escape(([string] $notification.body -replace '[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]', ''))
                 $xml = '<toast><visual><binding template="ToastGeneric"><text>' + $title + '</text><text>' + $body + '</text></binding></visual></toast>'
                 $routes[$tag] = @{ id = $notification.id; target = $notification.target }
                 [PicassoToastBridge]::Show($xml, $tag)

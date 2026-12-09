@@ -41,8 +41,8 @@ class DataStoreModuleTest {
 
             auth.clear(serverId = 1L)
             assertNull(auth.current(serverId = 1L))
-            assertNotNull(behaviour.settings.first().keyBindings["REFRESH"])
-            assertEquals(1, behaviour.settings.first().keyBindings.size)
+            assertNotNull(behaviour.chordSettings.first().keyBindings["REFRESH"])
+            assertEquals(1, behaviour.chordSettings.first().keyBindings.size)
         } finally {
             System.setProperty("user.home", realHome)
         }

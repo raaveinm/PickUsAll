@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_display">Уведомления о сообщениях</string>
+    <string name="notification_display_private">Приватный режим</string>
+    <string name="notification_display_with_text">С текстом сообщения</string>
+    <string name="notification_unknown_sender">Новое сообщение</string>
+    <string name="notification_new_messages">Новых сообщений: %1$d</string>
+</resources>

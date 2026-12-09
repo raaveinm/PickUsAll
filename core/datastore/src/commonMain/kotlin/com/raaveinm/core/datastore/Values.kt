@@ -30,6 +30,12 @@ internal val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 internal val STEAM_PROFILE_BACKGROUND = booleanPreferencesKey("steam_profile_background")
 
 ///////////////////////////////////////////////
+/// Application
+///////////////////////////////////////////////
+
+internal val SHOW_MESSAGE_TEXT_IN_NOTIFICATIONS = booleanPreferencesKey("show_message_text_in_notifications")
+
+///////////////////////////////////////////////
 /// Behaviour
 ///////////////////////////////////////////////
 

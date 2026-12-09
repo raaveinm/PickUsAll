@@ -4,6 +4,7 @@ import com.raaveinm.core.datastore.auth.AuthDataStoreFactory
 import com.raaveinm.core.datastore.auth.AuthTokenStore
 import com.raaveinm.core.datastore.auth.createAuthDataStore
 import com.raaveinm.core.datastore.auth.createSettingsDataStore
+import com.raaveinm.core.datastore.settings.ApplicationSettingsStore
 import com.raaveinm.core.datastore.settings.BehaviourSettingsStore
 import com.raaveinm.core.datastore.settings.ServerSettingsStore
 import com.raaveinm.core.datastore.settings.VisualSettingsStore
@@ -22,6 +23,7 @@ fun authDataStoreModule(factory: AuthDataStoreFactory) = module {
     single { AuthTokenStore(get(AUTH_STORE)) }
 
     single(SETTINGS_STORE) { createSettingsDataStore { factory.settingsDataStorePath() } }
+    single { ApplicationSettingsStore(get(SETTINGS_STORE)) }
     single { VisualSettingsStore(get(SETTINGS_STORE)) }
     single { BehaviourSettingsStore(get(SETTINGS_STORE)) }
     single { ServerSettingsStore(get(SETTINGS_STORE)) }

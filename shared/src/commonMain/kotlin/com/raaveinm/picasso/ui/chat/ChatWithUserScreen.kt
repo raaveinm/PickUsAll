@@ -72,7 +72,10 @@ fun ChatWithUserScreen(
     onCopyMessageData: (List<MessageData>) -> Unit = {},
     onDeleteMessages: (List<Long>) -> Unit = {}
 ) {
-    if (conversation == null) return
+    if (conversation == null) {
+        onBack()
+        return
+    }
     var isEditorMode by remember { mutableStateOf(false) }
     var buttonNotifyTimer by remember { mutableStateOf(false) }
     val selectedMessages: MutableList<MessageData> = remember { mutableStateListOf() }

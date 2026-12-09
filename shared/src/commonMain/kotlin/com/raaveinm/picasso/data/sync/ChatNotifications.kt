@@ -2,6 +2,7 @@ package com.raaveinm.picasso.data.sync
 
 import com.raaveinm.core.database.dao.ChatDao
 import com.raaveinm.core.database.dao.UserDao
+import com.raaveinm.core.datastore.settings.ApplicationSettingsStore
 import com.raaveinm.features.notification.*
 import com.raaveinm.picasso.data.server.IncomingChat
 import com.raaveinm.picasso.data.server.ServerContext
@@ -23,6 +24,7 @@ class ChatNotifications(
     private val chatDao: ChatDao,
     private val userDao: UserDao,
     private val connectionState: kotlinx.coroutines.flow.StateFlow<ConnectionState>,
+    private val applicationSettings: ApplicationSettingsStore,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private val mutex: Mutex = Mutex()
@@ -79,7 +81,11 @@ class ChatNotifications(
             ?: return@withLock
         val sender: String = userDao.observeUser(senderId).first()?.personaName?.takeIf { it.isNotBlank() }
             ?: getString(Res.string.notification_unknown_sender)
-        val body: String = getString(Res.string.notification_new_messages, batch.count)
+        val body: String = if (applicationSettings.showMessageTextInNotifications.first()) {
+            incoming.message.body
+        } else {
+            getString(Res.string.notification_new_messages, batch.count)
+        }
         if (foreground.value || activeServer.current() != context) return@withLock
         service.show(UserNotification(batch.id, sender, body, target))
     }

@@ -72,7 +72,7 @@ private val sharedModule = module {
     single<ChatTransport> { get<ChatSocket>() }
     single { ProfilesRepository(get(), get(), get()) }
     single<ProfileHydrator> { get<ProfilesRepository>() }
-    single { ChatNotifications(get(), get(), get(), get(), get<SyncCoordinator>().state) }
+    single { ChatNotifications(get(), get(), get(), get(), get<SyncCoordinator>().state, get()) }
     single { MessagingRuntime(get(), get(), get(), get()) }
     single<BackgroundConnection> { get<MessagingRuntime>() }
     single { ChatRepository(get(), get(), get(), get(), get()) }

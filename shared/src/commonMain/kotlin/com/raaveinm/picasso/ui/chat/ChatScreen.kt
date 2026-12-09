@@ -51,7 +51,7 @@ private val SidebarWidth = 360.dp
 @Composable
 fun ChatScreen(
     modifier: Modifier = Modifier,
-    @Suppress("ModifierParameter") systemBarsModifier: Modifier = Modifier,
+    systemBarsModifier: Modifier = Modifier,
     viewModel: ChatViewModel = koinViewModel(),
     appViewModel: AppViewModel,
     selectedChatId: Long? = null,

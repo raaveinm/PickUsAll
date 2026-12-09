@@ -5,6 +5,8 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.raaveinm.core.database.PicassoDatabase
 import com.raaveinm.core.database.entities.chat.ServerConversation
 import com.raaveinm.core.database.entities.server.Servers
+import com.raaveinm.core.datastore.auth.createSettingsDataStore
+import com.raaveinm.core.datastore.settings.ApplicationSettingsStore
 import com.raaveinm.features.notification.*
 import com.raaveinm.picasso.data.repository.ChatRepository
 import com.raaveinm.picasso.data.server.*
@@ -39,7 +41,12 @@ class ChatNotificationDeliveryTest {
     private val service: RecordingNotifications = RecordingNotifications()
     private val state: MutableStateFlow<ConnectionState> = MutableStateFlow(ConnectionState.SYNCING)
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val notifications: ChatNotifications = ChatNotifications(service, source, db.getChatDao(), db.getUserDao(), state, scope)
+    private val settingsFile: File = File.createTempFile("picasso-notification", ".preferences_pb").also { it.delete() }
+    private val settings: ApplicationSettingsStore = ApplicationSettingsStore(
+        createSettingsDataStore { settingsFile.absolutePath }
+    )
+    private val notifications: ChatNotifications =
+        ChatNotifications(service, source, db.getChatDao(), db.getUserDao(), state, settings, scope)
     private val message: WireMessage = WireMessage("100", "80", "99", "client-100", "private body", 1_000L)
 
     @BeforeTest
@@ -52,7 +59,7 @@ class ChatNotificationDeliveryTest {
     )
 
     @AfterTest
-    fun close() = runBlocking { scope.coroutineContext[Job]?.cancelAndJoin(); http.close(); db.close(); dbFile.delete(); Unit }
+    fun close() = runBlocking { scope.coroutineContext[Job]?.cancelAndJoin(); http.close(); db.close(); dbFile.delete(); settingsFile.delete(); Unit }
 
     @Test
     fun onlyTheFirstLiveDeliveryIsEligibleForANotification() = runBlocking {
@@ -81,6 +88,27 @@ class ChatNotificationDeliveryTest {
         assertEquals(NotificationTarget(1L, 42L, 80L), shown.target)
         assertFalse(shown.body.contains(message.body))
         assertTrue(shown.body.contains("1"))
+    }
+
+    @Test
+    fun changesToPreviewSettingsApplyToTheNextLiveMessage() = runBlocking {
+        addConversation()
+        notifications.start()
+        settings.setShowMessageTextInNotifications(true)
+        val incoming: IncomingChat = IncomingChat(message)
+        assertNotNull(repository.onIncoming(context, incoming))
+        notifications.onIncoming(context, incoming)
+        val preview = withTimeout(5_000L) { service.shown.first { it.size == 1 }.single() }
+        assertEquals(message.body, preview.body)
+
+        settings.setShowMessageTextInNotifications(false)
+        val next = IncomingChat(message.copy(id = "101", clientMessageId = "client-101"))
+        assertNotNull(repository.onIncoming(context, next))
+        notifications.onIncoming(context, next)
+        val privateNotification = withTimeout(5_000L) { service.shown.first { it.size == 2 }.last() }
+        assertEquals(preview.id, privateNotification.id)
+        assertFalse(privateNotification.body.contains(message.body))
+        assertTrue(privateNotification.body.contains("2"))
     }
 
     @Test

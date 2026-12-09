@@ -22,7 +22,7 @@ data class NotificationTarget(
     val conversationId: Long, // Server conversation id, not the Room primary key.
 )
 
-/** Presentation content is localized by the caller. Message bodies need not leave the chat repository. */
+/** The caller chooses and localizes the notification content. */
 @Serializable
 data class UserNotification(
     val id: String, // Stable per conversation/account/server: replaces the previous notification in that group.

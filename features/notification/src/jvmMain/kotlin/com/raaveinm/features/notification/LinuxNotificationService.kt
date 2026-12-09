@@ -12,6 +12,7 @@ internal class LinuxNotificationService(private val inbox: NotificationInbox) : 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val notifications: ConcurrentHashMap<String, Pair<String, NotificationTarget>> = ConcurrentHashMap()
     private var monitor: Process? = null
+    private var supportsBodyMarkup: Boolean = false
     override val activations: Flow<NotificationActivation> = inbox.activations
 
     private fun call(method: String, vararg arguments: String): String {
@@ -38,6 +39,7 @@ internal class LinuxNotificationService(private val inbox: NotificationInbox) : 
     @Synchronized
     private fun ensureMonitor() {
         if (monitor?.isAlive == true) return
+        supportsBodyMarkup = call("GetCapabilities").contains("'body-markup'")
         val process: Process = ProcessBuilder(
             "gdbus", "monitor", "--session", "--dest", DBUS_SERVICE, "--object-path", DBUS_PATH,
         ).redirectErrorStream(true).start()
@@ -55,12 +57,23 @@ internal class LinuxNotificationService(private val inbox: NotificationInbox) : 
         }
     }
 
+    // gdbus parses string arguments as GVariant, and the notification daemon may parse body markup.
+    private fun variantString(value: String): String = "\"" + value
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\u0000", "\uFFFD") + "\""
+
     override suspend fun show(notification: UserNotification): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             ensureMonitor()
             val previousId: String = notifications[notification.id]?.first ?: "0"
+            val body: String = if (supportsBodyMarkup) {
+                notification.body.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            } else {
+                notification.body
+            }
             val response: String = call(
-                "Notify", "Pick Us All", previousId, "", notification.title, notification.body,
+                "Notify", "Pick Us All", previousId, "", variantString(notification.title), variantString(body),
                 "['default', '']", "{'desktop-entry': <'com.raaveinm.picasso'>, 'category': <'im.received'>}", "-1",
             )
             val nativeId: String = checkNotNull(Regex("uint32 ([0-9]+)").find(response)).groupValues[1]

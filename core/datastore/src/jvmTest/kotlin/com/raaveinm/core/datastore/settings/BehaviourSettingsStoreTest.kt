@@ -45,7 +45,7 @@ class BehaviourSettingsStoreTest {
         BehaviourSettingsStore(first).saveKeyBinding("REFRESH", chord)
         firstLaunch.cancelAndJoin()
 
-        val reopened: BehaviourSettings = BehaviourSettingsStore(createSettingsDataStore { file.absolutePath }).settings.first()
+        val reopened: BehaviourSettings = BehaviourSettingsStore(createSettingsDataStore { file.absolutePath }).chordSettings.first()
         assertEquals(mapOf("REFRESH" to chord), reopened.keyBindings)
     }
 
@@ -54,7 +54,7 @@ class BehaviourSettingsStoreTest {
         val store = BehaviourSettingsStore(createSettingsDataStore { tempFile().absolutePath })
         store.saveKeyBinding("REFRESH", chord)
         store.resetKeyBinding("REFRESH")
-        assertEquals(emptyMap(), store.settings.first().keyBindings)
+        assertEquals(emptyMap(), store.chordSettings.first().keyBindings)
     }
 
     @Test
@@ -64,6 +64,6 @@ class BehaviourSettingsStoreTest {
         store.saveKeyBinding("REFRESH", chord)
         dataStore.edit { it[stringPreferencesKey(KEY_BINDING_PREFIX + "BROKEN")] = "not,a,chord" }
 
-        assertEquals(mapOf("REFRESH" to chord), store.settings.first().keyBindings)
+        assertEquals(mapOf("REFRESH" to chord), store.chordSettings.first().keyBindings)
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.raaveinm.core.database.dao.ServerDao
 import com.raaveinm.core.database.entities.server.Servers
 import com.raaveinm.core.database.entities.server.toModel
+import com.raaveinm.core.datastore.settings.ApplicationSettingsStore
 import com.raaveinm.core.datastore.settings.BehaviourSettingsStore
 import com.raaveinm.core.datastore.settings.ServerSettingsStore
 import com.raaveinm.core.datastore.settings.VisualSettingsList
@@ -46,6 +47,7 @@ class SettingsViewModel(
     private val behaviourSettingsStore: BehaviourSettingsStore,
     private val serverSettingsStore: ServerSettingsStore,
     private val visualSettingsStore: VisualSettingsStore,
+    private val applicationSettingsStore: ApplicationSettingsStore,
     private val authRepository: AuthRepository
 ) : ViewModel() {
     private val pingResults = MutableStateFlow<Map<Long, PingResult>>(emptyMap())
@@ -77,6 +79,17 @@ class SettingsViewModel(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = BehaviourState()
     )
+
+    val showMessageTextInNotifications: StateFlow<Boolean> =
+        applicationSettingsStore.showMessageTextInNotifications.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    fun setShowMessageTextInNotifications(show: Boolean) {
+        viewModelScope.launch { applicationSettingsStore.setShowMessageTextInNotifications(show) }
+    }
 
     val visualSettings: StateFlow<VisualSettingsList> = visualSettingsStore.settings.stateIn(
         scope = viewModelScope,

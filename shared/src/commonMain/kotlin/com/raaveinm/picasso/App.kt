@@ -138,7 +138,7 @@ private fun AppContent(
             chatNotifications.setForeground(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
             if (started) runtime.acquire("app_ui") else runtime.release("app_ui")
         }
-        val observer: LifecycleEventObserver = LifecycleEventObserver { _, _ -> update() }
+        val observer = LifecycleEventObserver { _, _ -> update() }
         lifecycle.addObserver(observer)
         update()
         onDispose {
@@ -294,8 +294,6 @@ private fun AppContent(
                     ChatScreen(
                         modifier = Modifier.fillMaxSize(),
                         systemBarsModifier = Modifier
-                            .background(color = if (visualSettings.isSteamPFProfileBackground)
-                                Color.Transparent else MaterialTheme.colorScheme.surface)
                             .padding(PlatformSpecificDim.systemBarsPadding),
                         viewModel = chatViewModel,
                         appViewModel = appViewModel,

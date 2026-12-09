@@ -53,6 +53,7 @@ import com.raaveinm.picasso.ui.navigation.Server
 import com.raaveinm.picasso.ui.navigation.SideWindow
 import com.raaveinm.picasso.ui.navigation.Visual
 import com.raaveinm.picasso.ui.settings.fragments.SettingsCard
+import com.raaveinm.picasso.ui.settings.screens.ApplicationScreen
 import com.raaveinm.picasso.ui.settings.screens.BehaviourScreen
 import com.raaveinm.picasso.ui.settings.screens.ServerScreen
 import com.raaveinm.picasso.ui.settings.screens.VisualScreen
@@ -191,6 +192,7 @@ fun SettingsScreen(
                 )
             }
             composable<Application> {
+                ApplicationScreen(viewModel = viewModel, modifier = nestedModifier)
             }
             composable<Visual> {
                 VisualScreen(
