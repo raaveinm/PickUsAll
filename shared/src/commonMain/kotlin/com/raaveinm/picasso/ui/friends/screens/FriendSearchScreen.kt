@@ -45,6 +45,7 @@ import pickusall.shared.generated.resources.search_known_artists
 import pickusall.shared.generated.resources.search_not_found
 import pickusall.shared.generated.resources.search_profile_hint
 import pickusall.shared.generated.resources.search_searching
+import kotlin.time.Duration.Companion.milliseconds
 
 //
 // Created by Kirill "Raaveinm" on 10/11/2026.
@@ -79,7 +80,7 @@ fun FriendSearchScreen(
     val friends by viewModel.friendsUiState.collectAsState()
 
     LaunchedEffect(query) {
-        if (query.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS)
+        if (query.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS.milliseconds)
         viewModel.searchArtist(query)
     }
 

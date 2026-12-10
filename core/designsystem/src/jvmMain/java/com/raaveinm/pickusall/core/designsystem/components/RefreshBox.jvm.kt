@@ -2,7 +2,6 @@ package com.raaveinm.pickusall.core.designsystem.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import com.raaveinm.pickusall.core.designsystem.keybinding.Commands
@@ -37,12 +35,21 @@ actual fun RefreshBox(
     isRefreshing: Boolean,
     content: @Composable BoxScope.()->Unit
 ) {
-    val focusRequester = remember { FocusRequester() }
+    val focusRequester: FocusRequester = remember { FocusRequester() }
     val keyMap: KeyMap = LocalKeyMap.current
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
 
     Box(
-        modifier = modifier,
+        modifier = modifier.onPreviewKeyEvent { event ->
+            val chord = event.toChordOrNull() ?: return@onPreviewKeyEvent false
+            val triggersRefresh: Boolean = keyMap.bindingsFor(chord).any { it.command == Commands.REFRESH }
+            if (triggersRefresh && !isRefreshing) {
+                onRefresh()
+                true
+            } else {
+                false
+            }
+        },
         contentAlignment = Alignment.TopCenter
     ) {
         content()
@@ -53,24 +60,8 @@ actual fun RefreshBox(
                 .size(48.dp)
                 .clip(Shapes.roundedAverage)
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .48f))
-                .clickable(!isRefreshing) { onRefresh() }
                 .focusRequester(focusRequester)
-                .onPreviewKeyEvent { event ->
-                    val chord = event.toChordOrNull() ?: return@onPreviewKeyEvent false
-                    val triggersRefresh = keyMap.bindingsFor(chord).any { it.command == Commands.REFRESH }
-                    if (triggersRefresh && !isRefreshing) {
-                        onRefresh()
-                        true
-                    } else {
-                        false
-                    }
-                }
-                .onFocusChanged(
-                    onFocusChanged = {
-                        focusRequester.requestFocus()
-                    }
-                )
-                .focusable(),
+                .clickable(!isRefreshing) { onRefresh() },
             contentAlignment = Alignment.Center
         ) {
             if (isRefreshing) {

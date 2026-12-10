@@ -54,16 +54,10 @@ fun CanvasScreen(
         ) {
             if (selectedSwitch == 0) {
                 RefreshBox(
-                    modifier = Modifier
-                        .zIndex(2.5f)
-                        .fillMaxSize()
-                        .sizeIn(maxWidth = 1024.dp),
+                    modifier = Modifier.fillMaxSize(),
                     onRefresh = { viewModel.refreshLibrary() },
-                    isRefreshing = isRefreshing
+                    isRefreshing = isRefreshing,
                 ) {
-
-                }
-                Box(Modifier.fillMaxSize().zIndex(1f)) {
                     val sortOptions = stringArrayResource(Res.array.sort_options)
 
                     CanvasLibrary(

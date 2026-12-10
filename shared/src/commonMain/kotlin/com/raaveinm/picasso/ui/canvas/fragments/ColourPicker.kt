@@ -178,7 +178,7 @@ fun ColourPicker(
                     .sizeIn(maxWidth = 1024.dp)
                     .fillMaxWidth()
                     .clickable { showAddCard = true },
-                shape = RoundedCornerShape(Shapes.smallShape),
+                shape = RoundedCornerShape(Shapes.SMALL_SHAPE),
                 colors = CardColors(
                     containerColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .84f),
                     contentColor = MaterialTheme.colorScheme.surface,

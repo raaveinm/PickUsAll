@@ -89,12 +89,10 @@ fun NavBar(
             val selectedSlot: Int = selectedId.coerceIn(elements.indices)
             var animationFlag by remember { mutableStateOf(false) }
             var previousSelected by remember { mutableStateOf(selectedSlot) }
-            var sizeMod by remember { mutableStateOf(1f) }
 
             LaunchedEffect(selectedSlot) {
                 if (previousSelected == selectedSlot) return@LaunchedEffect
                 animationFlag = true
-                sizeMod = if (previousSelected > selectedSlot) 1.25f else .75f
                 previousSelected = selectedSlot
                 delay(120.milliseconds)
                 animationFlag = false
@@ -104,17 +102,12 @@ fun NavBar(
                 animationSpec = tween(durationMillis = 240),
                 label = "navbar_offset",
             )
-            val indicatorWidth: Dp by animateDpAsState(
-                targetValue = if (animationFlag) indicatorSize * sizeMod else indicatorSize,
-                animationSpec = tween(durationMillis = 200),
-                label = "navbar_indicator_size",
-            )
 
             if (selectedId in elements.indices) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .width(indicatorWidth)
+                        .width(indicatorSize)
                         .height(indicatorSize)
                         .graphicsLayer { translationX = offset.toPx() }
                         .clip(RoundedCornerShape(50.dp))

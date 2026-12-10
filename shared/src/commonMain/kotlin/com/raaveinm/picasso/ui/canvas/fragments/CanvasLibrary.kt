@@ -1,10 +1,5 @@
 package com.raaveinm.picasso.ui.canvas.fragments
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,29 +12,32 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.raaveinm.core.model.user.OwnedGame
-import com.raaveinm.picasso.ui.actions.libraryRedirect
 import com.raaveinm.picasso.ui.actions.openStorePage
 import com.raaveinm.picasso.ui.actions.sideAction
 import com.raaveinm.pickusall.core.designsystem.components.DropDownMenu
 import com.raaveinm.pickusall.core.designsystem.components.DropDownSelector
 import com.raaveinm.pickusall.core.designsystem.components.GameCard
 import com.raaveinm.pickusall.core.designsystem.components.ScrollBar
+import com.raaveinm.pickusall.core.designsystem.components.SqueezedSearchBar
 import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
 import com.raaveinm.pickusall.core.designsystem.theme.PlatformSpecificDim
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import pickusall.shared.generated.resources.Res
@@ -66,26 +64,27 @@ fun CanvasLibrary(
 ) {
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         val minCellSize = if (maxWidth < 700.dp) 110.dp else 220.dp
+        val showSortAlongsideSearch: Boolean = maxWidth >= 600.dp
+        var isExpanded: Boolean by rememberSaveable { mutableStateOf(false) }
+        val searchState = rememberTextFieldState()
+        val searchQuery: String = searchState.text.toString()
+        val filteredLibrary: List<OwnedGame> = remember(libraryList, searchQuery) {
+            if (searchQuery.isEmpty()) libraryList
+            else libraryList.filter { it.name.contains(searchQuery, ignoreCase = true) }
+        }
+
         val scrollState = rememberLazyGridState()
-        var isSortVisible by remember { mutableStateOf(true) }
         val menuLabels: List<String> = listOf(
             stringResource(Res.string.add_game_to_complete),
             stringResource(Res.string.open_in_store),
         )
 
-        val scrollingOffset: Int by remember {
-            var previousIndex = 64
-            derivedStateOf {
-                val currentFirstIndex: Int = scrollState.firstVisibleItemIndex
-                if (currentFirstIndex != previousIndex) {
-                    val delta: Int = currentFirstIndex - previousIndex
-                    previousIndex = currentFirstIndex
-                    delta
-                } else { 0 }
+        LaunchedEffect(searchState, scrollState) {
+            snapshotFlow { searchState.text.toString() }.drop(1).collect { query ->
+                scrollState.requestScrollToItem(0)
+                if (query.isEmpty()) isExpanded = false
             }
         }
-
-        LaunchedEffect(scrollingOffset) { isSortVisible = scrollingOffset < 0 }
 
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minCellSize),
@@ -97,7 +96,7 @@ fun CanvasLibrary(
             verticalArrangement = Arrangement.Center,
             horizontalArrangement = Arrangement.Center,
         ) {
-            items(libraryList, key = { it.appId }) { game ->
+            items(filteredLibrary, key = { it.appId }) { game ->
                 var isMenuExpanded: Boolean by remember { mutableStateOf(false) }
                 val uriHandler = LocalUriHandler.current
                 Box(contentAlignment = Alignment.Center) {
@@ -139,26 +138,32 @@ fun CanvasLibrary(
             autoHide = true,
         )
 
-        AnimatedVisibility(
-            visible = isSortVisible,
-            enter = expandVertically(clip = false) + fadeIn(),
-            exit = shrinkVertically(clip = false) + fadeOut(),
+        Row(
             modifier = Modifier.padding(
                 top = Dimensions.extraLarge + PlatformSpecificDim.systemBarsPadding.calculateTopPadding()
-            )
+            ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DropDownSelector(
-                    modifier = Modifier
-                        .sizeIn(maxWidth = 232.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = Dimensions.medium),
-                    selectedOption = selectedOption,
-                    onOptionSelected = onOptionSelected,
-                    optionsList = sortOptions
-                )
-                HorizontalDivider(Modifier.padding(horizontal = Dimensions.medium))
-            }
+            SqueezedSearchBar(
+                modifier = Modifier.padding(start = Dimensions.medium),
+                isExpanded = isExpanded,
+                onExpand = { isExpanded = true },
+                textFieldState = searchState,
+                onClear = { isExpanded = false },
+            )
+
+            if (isExpanded && !showSortAlongsideSearch) return@Row
+
+            DropDownSelector(
+                modifier = Modifier
+                    .sizeIn(maxWidth = 232.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimensions.medium),
+                selectedOption = selectedOption,
+                onOptionSelected = onOptionSelected,
+                optionsList = sortOptions,
+            )
+            HorizontalDivider(Modifier.padding(horizontal = Dimensions.medium))
         }
     }
 }

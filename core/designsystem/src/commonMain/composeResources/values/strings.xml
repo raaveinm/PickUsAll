@@ -9,6 +9,9 @@
     <string name="incoming_chat_request">Do you recognize this face?</string>
     <string name="ban_artist_suggestion">Would you like to ban this stranger?</string>
 
+    <string name="search">search</string>
+    <string name="clear_search">Clear search</string>
+
     <!--Media viewer-->
     <string name="media_image">Image</string>
     <string name="media_close">Close media viewer</string>

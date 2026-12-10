@@ -58,7 +58,7 @@ fun GameCard(
             contentScale = ContentScale.Crop,
             enableGlowEffect = enableGlowEffect,
             blurPadding = if (enableGlowEffect) 12.dp else 0.dp,
-            cornerRadius = Shapes.averageShape
+            cornerRadius = Shapes.AVERAGE_SHAPE
         )
 
         if (text == null) return@Box // do not displaying text card if text is null
@@ -69,7 +69,7 @@ fun GameCard(
 
         Card(
             modifier = Modifier.sizeIn(maxWidth = 128.dp, minHeight =  24.dp).padding(horizontal = 12.dp),
-            shape = RoundedCornerShape(Shapes.smallShape),
+            shape = RoundedCornerShape(Shapes.SMALL_SHAPE),
             colors = CardColors(
                 containerColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .84f),
                 contentColor = MaterialTheme.colorScheme.surface,

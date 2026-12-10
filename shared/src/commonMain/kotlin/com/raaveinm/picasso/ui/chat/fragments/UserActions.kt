@@ -72,7 +72,7 @@ fun UserActions(
                     contentDescription = "chat/${user.personaName}/actions",
                     contentScale = ContentScale.Crop,
                     enableGlowEffect = true,
-                    cornerRadius = Shapes.averageShape
+                    cornerRadius = Shapes.AVERAGE_SHAPE
                 )
             }
             ///////////////////////////////////////////////

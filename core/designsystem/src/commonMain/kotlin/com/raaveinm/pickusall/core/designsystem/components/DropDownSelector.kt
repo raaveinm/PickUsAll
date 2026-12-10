@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
@@ -61,6 +63,7 @@ fun DropDownSelector(
     Column(modifier.background(Color.Transparent)) {
         Row(
             modifier = Modifier
+                .height(48.dp)
                 .onSizeChanged { headerSize = it }
                 .clip(Shapes.roundedSmall)
                 .background(containerColor)

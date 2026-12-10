@@ -45,7 +45,7 @@ fun ChatPreview(
     Row(
         modifier = modifier
             .sizeIn(minHeight = 80.dp)
-            .clip(RoundedCornerShape(Shapes.smallShape))
+            .clip(RoundedCornerShape(Shapes.SMALL_SHAPE))
             .background(color = surfaceColor)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically,

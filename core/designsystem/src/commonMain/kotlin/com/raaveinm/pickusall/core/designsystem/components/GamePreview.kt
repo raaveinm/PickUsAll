@@ -53,7 +53,7 @@ fun GamePreview(
 
     BoxWithConstraints(
         modifier = modifier
-            .clip(RoundedCornerShape(Shapes.averageShape))
+            .clip(RoundedCornerShape(Shapes.AVERAGE_SHAPE))
             .background(MaterialTheme.colorScheme.inverseOnSurface)
     ) {
         if (maxWidth < CompactBreakpoint) {
@@ -120,7 +120,7 @@ private fun GamePreviewExpanded(
                             contentDescription = "GameCardPreview/Library",
                             contentScale = ContentScale.Crop,
                             enableGlowEffect = false,
-                            cornerRadius = Shapes.smallShape,
+                            cornerRadius = Shapes.SMALL_SHAPE,
                             errorColor = MaterialTheme.colorScheme.secondaryContainer
                         )
                     }
@@ -175,7 +175,7 @@ private fun GamePreviewCompact(
                         contentDescription = "GameCardPreview/Library",
                         contentScale = ContentScale.Crop,
                         enableGlowEffect = false,
-                        cornerRadius = Shapes.smallShape,
+                        cornerRadius = Shapes.SMALL_SHAPE,
                         errorColor = MaterialTheme.colorScheme.secondaryContainer
                     )
                 }

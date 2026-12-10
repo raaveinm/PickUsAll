@@ -48,7 +48,7 @@ fun UserMiniProfile(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(Shapes.smallShape))
+            .clip(RoundedCornerShape(Shapes.SMALL_SHAPE))
             .background(MaterialTheme.colorScheme.inverseOnSurface),
         verticalAlignment = Alignment.CenterVertically
     ) {
