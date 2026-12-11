@@ -3,12 +3,16 @@
 package com.raaveinm.pickusall.core.designsystem.theme
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 actual object PlatformSpecificDim {
     actual val systemBarsPadding: PaddingValues
-        get() = PaddingValues(top = 24.dp, bottom = 8.dp)
+        @Composable get() = WindowInsets.systemBars.asPaddingValues()
     actual val contentPaddingMedium: Dp
         get() = 32.dp
     actual val contentPaddingLarge: Dp

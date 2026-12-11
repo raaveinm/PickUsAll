@@ -50,7 +50,7 @@ fun ImageUtility(
     blurPadding: Dp = 0.dp,
     fadeEdgeWidth: Dp = 24.dp,
     errorColor: Color = MaterialTheme.colorScheme.secondaryContainer,
-    cornerRadius: Int = 0
+    cornerRadius: Dp = 0.dp
 ) {
     Box(
         modifier = modifier,

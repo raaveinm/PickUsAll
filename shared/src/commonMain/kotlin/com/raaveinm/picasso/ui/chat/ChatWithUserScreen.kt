@@ -137,6 +137,7 @@ fun ChatWithUserScreen(
                             .clickable {
                                 onCopyMessageData(selectedMessages)
                                 buttonNotifyTimer = true
+                                selectedMessages.clear()
                             },
                         contentAlignment = Alignment.Center
                     ) {

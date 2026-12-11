@@ -9,19 +9,18 @@ import androidx.compose.ui.unit.dp
 //
 
 object Shapes {
-    const val EXTRA_SMALL_SHAPE = 6
-    const val SMALL_SHAPE = 8
-    const val AVERAGE_SHAPE = 12
+    val EXTRA_SMALL_SHAPE = 6.dp
+     val SMALL_SHAPE = 8.dp
+     val AVERAGE_SHAPE = 12.dp
 
     val roundedExtraSmall = RoundedCornerShape(EXTRA_SMALL_SHAPE)
     val roundedSmall = RoundedCornerShape(SMALL_SHAPE)
     val roundedAverage = RoundedCornerShape(AVERAGE_SHAPE)
     val roundedSmoother = RoundedCornerShape(16)
-    val roundedSmoothest = RoundedCornerShape(32)
     val circleShape = RoundedCornerShape(100)
 
-    val incomeChatShape = RoundedCornerShape(0, AVERAGE_SHAPE, AVERAGE_SHAPE, AVERAGE_SHAPE)
-    val outcomeShape =  RoundedCornerShape(AVERAGE_SHAPE, AVERAGE_SHAPE, 0, AVERAGE_SHAPE)
+    val incomeChatShape = RoundedCornerShape(0.dp, AVERAGE_SHAPE, AVERAGE_SHAPE, AVERAGE_SHAPE)
+    val outcomeShape =  RoundedCornerShape(AVERAGE_SHAPE, AVERAGE_SHAPE, 0.dp, AVERAGE_SHAPE)
 
     val sideBarCardShape = RoundedCornerShape(32.dp,8.dp,8.dp,32.dp)
 }

@@ -292,7 +292,9 @@ private fun AppContent(
                     if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
 
                     ChatScreen(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surface),
                         systemBarsModifier = Modifier
                             .padding(PlatformSpecificDim.systemBarsPadding),
                         viewModel = chatViewModel,
