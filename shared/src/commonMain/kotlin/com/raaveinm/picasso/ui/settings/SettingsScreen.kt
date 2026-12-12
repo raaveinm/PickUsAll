@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Lan
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -61,6 +63,7 @@ import com.raaveinm.picasso.ui.settings.viewmodel.SettingsViewModel
 import com.raaveinm.pickusall.core.designsystem.components.ScrollBar
 import com.raaveinm.pickusall.core.designsystem.obj.ColorBrushes.backgroundGradientBrush
 import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
+import com.raaveinm.pickusall.core.designsystem.theme.Shapes
 import com.raaveinm.pickusall.core.designsystem.utils.WarnLevel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -165,7 +168,7 @@ fun SettingsScreen(
                     if (maxWidth < 1000.dp) {
                         var autoHide by remember { mutableStateOf(false) }
                         LaunchedEffect(maxWidth) {
-                            delay(3000.milliseconds)
+                            delay(7000.milliseconds)
                             autoHide = true
                         }
                         ScrollBar(
@@ -213,11 +216,13 @@ fun SettingsScreen(
         if (!isCompact && !isOptionList) {
             Column(
                 Modifier
+                    .padding(Dimensions.small)
+                    .clip(RoundedCornerShape(Shapes.SMALL_SHAPE))
                     .align(Alignment.CenterStart)
                     .fillMaxHeight()
                     .zIndex(1f)
                     .sizeIn(maxWidth = 152.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 verticalArrangement = Arrangement.Center
             ) {
                 items.forEach {
@@ -231,12 +236,12 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = it.first,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             contentDescription = "${it.second}_nested_nav_destination"
                         )
                         Text(
                             text = it.second,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(start = Dimensions.extraSmall)
                         )
                     }

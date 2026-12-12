@@ -254,6 +254,7 @@ private fun AppContent(
             )
             val apiClient: ApiClient = koinInject()
             val backgroundOwner = appUiState.user?.steamId
+            if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
 
             NavHost(
                 navController = navController,
@@ -264,7 +265,7 @@ private fun AppContent(
                 startDestination = Canvas
             ) {
                 composable<Canvas> {
-                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
+//                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
                     CanvasScreen(
                         modifier = Modifier,
                         topNavModifier = Modifier.padding(PlatformSpecificDim.systemBarsPadding),
@@ -289,12 +290,12 @@ private fun AppContent(
                 }
                 composable<ChatGraph> { backStackEntry ->
                     val route = backStackEntry.toRoute<ChatGraph>()
-                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
 
                     ChatScreen(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface),
+                            .background(if (!visualSettings.isSteamPFProfileBackground)
+                                MaterialTheme.colorScheme.surface else Color.Transparent),
                         systemBarsModifier = Modifier
                             .padding(PlatformSpecificDim.systemBarsPadding),
                         viewModel = chatViewModel,
@@ -304,7 +305,7 @@ private fun AppContent(
                     )
                 }
                 composable<Friends> {
-                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
+//                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
 
                     FriendScreen(
                         modifier = Modifier

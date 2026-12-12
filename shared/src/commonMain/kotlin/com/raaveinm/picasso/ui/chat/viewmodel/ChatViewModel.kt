@@ -72,6 +72,7 @@ class ChatViewModel(
 
     private val selectedChatId = MutableStateFlow<Long?>(null)
     private val historyLimit = MutableStateFlow(CHAT_HISTORY_PAGE_SIZE)
+    private val deletingChatIds: MutableSet<Long> = mutableSetOf()
 
     /** The Artist the last search resolved to; their cached `Users` row is what the search screen shows. */
     private val searchedSteamId = MutableStateFlow<Long?>(null)
@@ -293,6 +294,21 @@ class ChatViewModel(
     // Conversations
     ///////////////////////////////////////////////
 
+    fun deleteChat(conversationId: Long, failureMessage: String) {
+        if (!deletingChatIds.add(conversationId)) return
+        viewModelScope.launch {
+            try {
+                if (!chatRepository.deleteDm(conversationId)) {
+                    warn(WarnLevel.WARN, failureMessage)
+                } else if (selectedChatId.value == conversationId) {
+                    setSelectedChat(null)
+                }
+            } finally {
+                deletingChatIds.remove(conversationId)
+            }
+        }
+    }
+
     /**
      * Opens the dm with [steamId], creating it on the server if it doesn't exist yet. A dm needs
      * the two to be mutual allies; when they aren't, an ally request is sent instead (see
@@ -380,7 +396,7 @@ class ChatViewModel(
     }
 
     fun sendMessage(conversationId: Long, text: String) {
-        if (text.isBlank()) return
+        if (text.isBlank() || conversationId in deletingChatIds) return
         val conversation = _chatsUiState.value.conversations.find { it.id == conversationId }
         if (conversation is Chat && !conversation.writable) {
             warn(WarnLevel.WARN, "You are no longer allies - this chat is read-only (chat_e403)")

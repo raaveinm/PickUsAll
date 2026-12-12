@@ -27,8 +27,11 @@ import com.raaveinm.picasso.data.server.SyncRequest
 import com.raaveinm.picasso.data.server.WireConversation
 import com.raaveinm.picasso.data.server.toServerConversation
 import com.raaveinm.picasso.data.server.toServerMessage
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.uuid.ExperimentalUuidApi
@@ -75,6 +78,9 @@ class ChatRepository(
 ) {
     private val _events = MutableSharedFlow<ChatEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<ChatEvent> = _events
+
+    private val conversationMutex: Mutex = Mutex()
+    private val deletedDms: MutableSet<Pair<Long, Long>> = mutableSetOf()
 
     ///////////////////////////////////////////////
     // Sending
@@ -178,6 +184,25 @@ class ChatRepository(
         return store(context, conversationsApi.createDm(context, peerSteamId))
     }
 
+    suspend fun deleteDm(localId: Long): Boolean {
+        val context: ServerContext = activeServer.current() ?: return false
+        val remoteId: Long = chatDao.dmRemoteIdOf(localId, context.serverId) ?: return false
+        val deleted: Boolean = when (val result = conversationsApi.deleteDm(context, remoteId)) {
+            is ApiResult.Ok -> result.status == HttpStatusCode.NoContent.value
+            // The chat may already be gone after a retry or a delete by the other participant.
+            is ApiResult.Rejected -> result.status == HttpStatusCode.NotFound.value &&
+                result.message == "no such conversation"
+            is ApiResult.Unavailable -> false
+        }
+        if (!deleted) return false
+
+        conversationMutex.withLock {
+            chatDao.deleteConversation(localId, context.serverId, remoteId)
+            deletedDms.add(context.serverId to remoteId)
+        }
+        return true
+    }
+
     /** Creates a palette; everyone in [inviteSteamIds] gets a pending invitation (they must accept). */
     suspend fun createPalette(name: String, inviteSteamIds: List<Long>): ConversationResult {
         val context = activeServer.current() ?: return ConversationResult.NoServer
@@ -204,9 +229,15 @@ class ChatRepository(
                 if (conversation == null) {
                     ConversationResult.Failed(result.status, "unrecognised conversation from the server")
                 } else {
-                    ConversationResult.Ready(
-                        chatDao.upsertServerConversation(context.serverId, conversation, context.selfSteamId)
-                    )
+                    conversationMutex.withLock {
+                        if ((context.serverId to conversation.remoteId) in deletedDms) {
+                            ConversationResult.Invalid(null)
+                        } else {
+                            ConversationResult.Ready(
+                                chatDao.upsertServerConversation(context.serverId, conversation, context.selfSteamId)
+                            )
+                        }
+                    }
                 }
             }
             is ApiResult.Rejected -> when (result.status) {
@@ -229,7 +260,7 @@ class ChatRepository(
      *
      * Returns false if the server could not be reached or refused, leaving Room as it was.
      */
-    suspend fun sync(context: ServerContext): Boolean {
+    suspend fun sync(context: ServerContext): Boolean = conversationMutex.withLock {
         val cursors = chatDao.getCursors(context.serverId)
             // a conversation with nothing confirmed is simply left out: the server treats it as unknown to us
             .filter { it.newestMessageRemoteId != null }
@@ -242,7 +273,7 @@ class ChatRepository(
 
         val response = when (val result = conversationsApi.sync(context, request)) {
             is ApiResult.Ok -> result.value
-            is ApiResult.Rejected, is ApiResult.Unavailable -> return false
+            is ApiResult.Rejected, is ApiResult.Unavailable -> return@withLock false
         }
 
         val keep = mutableListOf<Long>()
@@ -268,7 +299,7 @@ class ChatRepository(
             chatDao.refreshLastMessage(localId)
         }
         response.deletedCursor?.toLongOrNull()?.let { serverDao.updateDeletedCursor(context.serverId, it) }
-        return true
+        true
     }
 
     /**
@@ -339,6 +370,10 @@ class ChatRepository(
 
     suspend fun onConversation(context: ServerContext, wire: WireConversation) {
         val conversation = wire.toServerConversation() ?: return
-        chatDao.upsertServerConversation(context.serverId, conversation, context.selfSteamId)
+        conversationMutex.withLock {
+            if ((context.serverId to conversation.remoteId) !in deletedDms) {
+                chatDao.upsertServerConversation(context.serverId, conversation, context.selfSteamId)
+            }
+        }
     }
 }

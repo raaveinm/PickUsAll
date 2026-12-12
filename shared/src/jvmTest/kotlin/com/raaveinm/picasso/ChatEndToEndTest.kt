@@ -52,6 +52,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -152,6 +153,24 @@ class ChatEndToEndTest {
     }
 
     @Test
+    fun `deleting a dm clears its history on both devices after sync`() = runBlocking {
+        val (alice, bob, conversation) = alliesWithDm()
+        val messageId: Long = alice.chat.sendMessage(conversation.aliceLocalId, alice.steamId, "history to delete")
+        val aliceChats = alice.db.getChatDao()
+        val bobChats = bob.db.getChatDao()
+        eventually("the server acknowledges the message") { aliceChats.getMessage(messageId)?.status == MessageStatus.SENT }
+        eventually("bob receives the message") { bobChats.countMessages(conversation.bobLocalId) == 1 }
+
+        assertTrue(alice.chat.deleteDm(conversation.aliceLocalId))
+        assertNull(aliceChats.localIdOf(alice.context.serverId, conversation.remoteId))
+        assertNull(aliceChats.getMessage(messageId))
+
+        assertTrue(bob.chat.sync(bob.context))
+        assertNull(bobChats.localIdOf(bob.context.serverId, conversation.remoteId))
+        assertEquals(0, bobChats.countMessages(conversation.bobLocalId))
+    }
+
+    @Test
     fun `only the sender can delete a message`() = runBlocking {
         val (alice, bob, conversation) = alliesWithDm()
         val localId = alice.chat.sendMessage(conversation.aliceLocalId, alice.steamId, "mine")
@@ -228,7 +247,7 @@ class ChatEndToEndTest {
         repeat(5) { i -> alice.chat.sendMessage(conversation.aliceLocalId, alice.steamId, "m${i + 1}") }
         eventually("all five reach bob") { bob.db.getChatDao().countMessages(conversation.bobLocalId) == 5 }
 
-        val fresh = device(bob.number, deviceNumber = 2)
+        val fresh = device(alice.number, deviceNumber = 2)
         fresh.contacts.refresh(fresh.context)
         val page = (fresh.conversations.sync(fresh.context, SyncRequest(cursors = emptyList(), limit = 2)) as ApiResult.Ok).value
         val entry = page.conversations.single()
@@ -250,6 +269,14 @@ class ChatEndToEndTest {
             listOf("m5", "m4", "m3", "m2", "m1"),
             fresh.db.getChatDao().getChatHistory(local, 0, 10).map { it.message.textMessage }
         )
+
+        val oldest = fresh.db.getChatDao().getChatHistory(local, 0, 10).last().message
+        assertTrue(fresh.chat.deleteMessage(oldest.id))
+        assertNull(fresh.db.getChatDao().getMessage(oldest.id))
+        eventually("bob's copy of the oldest message is gone") {
+            bob.db.getChatDao().getChatHistory(conversation.bobLocalId, 0, 10)
+                .none { it.message.remoteId == oldest.remoteId }
+        }
     }
 
     ///////////////////////////////////////////////

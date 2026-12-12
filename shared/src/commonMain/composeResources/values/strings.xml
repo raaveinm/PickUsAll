@@ -55,6 +55,8 @@
     <string name="chat_menu_steam_profile">Look Steam profile</string>
     <string name="chat_menu_text_user">Text user</string>
     <string name="chat_menu_delete_chat">Delete chat</string>
+    <string name="chat_delete_confirmation">Permanently delete your chat with %1$s and its message history for both of you?</string>
+    <string name="chat_delete_failed">Couldn’t delete the chat. Please try again.</string>
     <string name="chat_menu_no_groups">No groups to invite to</string>
 
     <!--Friends-->

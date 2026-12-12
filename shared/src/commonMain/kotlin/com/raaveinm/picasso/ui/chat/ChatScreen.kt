@@ -41,7 +41,10 @@ import com.raaveinm.picasso.ui.navigation.Palette
 import com.raaveinm.picasso.ui.navigation.UserProfile
 import com.raaveinm.pickusall.core.designsystem.animated.AnimatedSeekingEye
 import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import pickusall.shared.generated.resources.Res
+import pickusall.shared.generated.resources.chat_delete_failed
 import com.raaveinm.core.model.chat.Palette as PaletteConversation
 
 private val CompactWidthBreakpoint = 700.dp
@@ -59,6 +62,8 @@ fun ChatScreen(
 ) {
     val state by viewModel.chatsUiState.collectAsState()
     val isInCall by viewModel.isInCall.collectAsState()
+    val deleteChatFailed: String = stringResource(Res.string.chat_delete_failed)
+    val onDeleteChat: (Long) -> Unit = { chatId -> viewModel.deleteChat(chatId, deleteChatFailed) }
 
     LaunchedEffect(selectedChatId) {
         if (selectedChatId != null) viewModel.setSelectedChat(selectedChatId)
@@ -102,7 +107,8 @@ fun ChatScreen(
                                     route = ChatWithUser(chatId = it, groupId = it)
                                 )
                             },
-                            onInviteToGroup = viewModel::invite
+                            onInviteToGroup = viewModel::invite,
+                            onDeleteChat = onDeleteChat,
                         )
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -213,6 +219,7 @@ fun ChatScreen(
                         onChatClick = { viewModel.setSelectedChat(it) },
                         onGroupClick = { viewModel.setSelectedChat(it) },
                         onInviteToGroup = viewModel::invite,
+                        onDeleteChat = onDeleteChat,
                         selectedChatId = state.selectedChat
                     )
                 }

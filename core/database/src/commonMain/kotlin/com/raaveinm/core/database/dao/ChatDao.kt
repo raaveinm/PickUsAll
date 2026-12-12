@@ -110,6 +110,12 @@ interface ChatDao {
     @Query("SELECT id FROM Conversations WHERE serverId = :serverId AND remoteId = :remoteId")
     suspend fun localIdOf(serverId: Long, remoteId: Long): Long?
 
+    @Query("SELECT remoteId FROM Conversations WHERE id = :localId AND serverId = :serverId AND kind = 'chat'")
+    suspend fun dmRemoteIdOf(localId: Long, serverId: Long): Long?
+
+    @Query("DELETE FROM Conversations WHERE id = :localId AND serverId = :serverId AND remoteId = :remoteId")
+    suspend fun deleteConversation(localId: Long, serverId: Long, remoteId: Long)
+
     @Update
     suspend fun updateConversation(conversation: Conversations)
 
@@ -235,7 +241,8 @@ interface ChatDao {
      */
     @Transaction
     suspend fun applyServerMessages(conversationId: Long, messages: List<ServerMessage>) {
-        if (messages.isEmpty()) return
+        // A history response or live frame may outlast the conversation it was fetched for.
+        if (messages.isEmpty() || remoteIdOf(conversationId) == null) return
         insertUserStubs(messages.map { it.senderSteamId }.distinct().map(::stubUser))
         for (message in messages) {
             val local = findByClientMessageId(message.clientMessageId)

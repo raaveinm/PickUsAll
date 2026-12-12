@@ -85,6 +85,12 @@ class ConversationsApi(private val http: HttpClient) {
         parse = { }
     )
 
+    /** Either DM participant can permanently remove the conversation for both participants. */
+    suspend fun deleteDm(context: ServerContext, conversationRemoteId: Long): ApiResult<Unit> = apiCall(
+        request = { http.delete("${context.baseUrl}/conversations/$conversationRemoteId") { authorize(context) } },
+        parse = { }
+    )
+
     ///////////////////////////////////////////////
     // Sync and history
     ///////////////////////////////////////////////

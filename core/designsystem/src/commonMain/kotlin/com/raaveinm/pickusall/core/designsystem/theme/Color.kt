@@ -1,6 +1,5 @@
 package com.raaveinm.pickusall.core.designsystem.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 
 // ==================== LIGHT SCHEME ====================

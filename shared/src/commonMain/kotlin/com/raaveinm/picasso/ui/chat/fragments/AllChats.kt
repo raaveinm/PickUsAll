@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +35,8 @@ import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
 import com.raaveinm.pickusall.core.designsystem.theme.PlatformSpecificDim
 import org.jetbrains.compose.resources.stringResource
 import pickusall.shared.generated.resources.Res
+import pickusall.shared.generated.resources.cancel
+import pickusall.shared.generated.resources.chat_delete_confirmation
 import pickusall.shared.generated.resources.chat_menu_delete_chat
 import pickusall.shared.generated.resources.chat_menu_invite_to_group
 import pickusall.shared.generated.resources.chat_menu_no_groups
@@ -49,6 +54,7 @@ fun AllChats(
     onChatClick: (Long) -> Unit = {},
     onGroupClick: (Long) -> Unit = {},
     onInviteToGroup: (paletteId: Long, steamId: Long) -> Unit = { _, _ -> },
+    onDeleteChat: (Long) -> Unit = {},
     selectedChatId: Long? = 4
 ) {
     val palettes: List<Palette> = conversations.filterIsInstance<Palette>()
@@ -89,6 +95,7 @@ fun AllChats(
                         palettes = palettes,
                         onChatClick = onChatClick,
                         onInviteToGroup = onInviteToGroup,
+                        onDeleteChat = onDeleteChat,
                         surfaceColor = containerColor,
                         headlineColor = headlineColor,
                         tintColor = tintColor
@@ -119,11 +126,13 @@ private fun ChatRow(
     palettes: List<Palette>,
     onChatClick: (Long) -> Unit,
     onInviteToGroup: (paletteId: Long, steamId: Long) -> Unit,
+    onDeleteChat: (Long) -> Unit,
     surfaceColor: Color,
     headlineColor: Color,
     tintColor: Color
 ) {
     var menuPage: ChatMenuPage by remember { mutableStateOf(ChatMenuPage.CLOSED) }
+    var showDeleteConfirmation: Boolean by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val title: String = chat.chatTitle.personaName
 
@@ -145,8 +154,29 @@ private fun ChatRow(
         })
         add(deleteLabel to {
             menuPage = ChatMenuPage.CLOSED
-            //TODO(delete chat: the server has no endpoint for removing a conversation yet)
+            showDeleteConfirmation = true
         })
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text(deleteLabel) },
+            text = { Text(stringResource(Res.string.chat_delete_confirmation, title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirmation = false
+                    onDeleteChat(chat.id)
+                }) {
+                    Text(deleteLabel, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
     }
 
     val invitable: List<Palette> = palettes.filter { palette ->
