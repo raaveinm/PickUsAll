@@ -23,9 +23,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Keeps one rule: the cached chat data (conversations, messages, contacts) belongs to exactly
- * one server - the selected one. Selecting another server therefore throws the old data away
- * ([AccountDao.wipeServerData], unsent messages included) and lets the connection resync from
- * scratch against the new server.
+ * one server - the selected one. A switch defers unconfirmed outgoing messages by server and
+ * sender, then clears the old cache so the new connection can sync from scratch.
  *
  * The order is what makes it safe, and [readyFor] is how it is enforced: `ActiveServer` stays
  * null until the cache is prepared for the selected server, so the old connection is closed
@@ -69,7 +68,7 @@ class ServerCacheGuard(
             try {
                 if (settings.settings.first().cachedServerId != serverId) {
                     awaitIdle()
-                    accountDao.wipeServerData()
+                    accountDao.prepareServerCache()
                     settings.markCacheOwner(serverId)
                 }
                 _readyFor.value = serverId

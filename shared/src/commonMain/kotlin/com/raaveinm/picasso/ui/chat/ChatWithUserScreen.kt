@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,8 +42,6 @@ import com.raaveinm.picasso.ui.chat.fragments.ChatMessages
 import com.raaveinm.pickusall.core.designsystem.components.AcceptChatRequest
 import com.raaveinm.pickusall.core.designsystem.components.ChatTextBar
 import com.raaveinm.pickusall.core.designsystem.components.ChatTopBar
-import com.raaveinm.pickusall.core.designsystem.obj.ColorBrushes.dissolveWithInverseOnSurface
-import com.raaveinm.pickusall.core.designsystem.obj.ColorBrushes.dissolveWithSurface
 import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
 import com.raaveinm.pickusall.core.designsystem.theme.Shapes
 import kotlinx.coroutines.delay
@@ -103,10 +100,10 @@ fun ChatWithUserScreen(
     }
 
     Box(modifier.imePadding()) {
-        Box(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).height(124.dp)
-            .zIndex(.8f).background(MaterialTheme.colorScheme.dissolveWithSurface))
-        Box(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(124.dp)
-            .zIndex(.8f).background(MaterialTheme.colorScheme.dissolveWithInverseOnSurface))
+//        Box(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).height(124.dp)
+//            .zIndex(.8f).background(MaterialTheme.colorScheme.dissolveWithSurface))
+//        Box(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(124.dp)
+//            .zIndex(.8f).background(MaterialTheme.colorScheme.dissolveWithInverseOnSurface))
         Row(
             modifier = systemBarModifier
                 .align(Alignment.TopCenter)

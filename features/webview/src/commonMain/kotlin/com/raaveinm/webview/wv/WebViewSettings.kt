@@ -18,9 +18,11 @@ package com.raaveinm.webview.wv
  * @property allowNavigation Allows the document to navigate away; blocked links still emit navigation events.
  * @property mediaPlaybackRequiresUserGesture Requires a tap before media playback on Android/iOS.
  * Desktop follows Chromium's autoplay policy.
- * @property transparentBackground Lets the Compose background show through transparent HTML.
+ * @property transparentBackground Makes the native web view background transparent.
  * @property captureTouchGestures Keeps mobile touch gestures in the native WebView when embedded
  * in a Compose scroller. The page must forward its own boundary movement to the parent.
+ * @property iosPlacedAsOverlay Controls whether the iOS web view appears above the Compose canvas.
+ * When null, iOS uses overlay placement for transparent web views so the Compose backdrop shows through.
  */
 data class WebViewSettings(
     val javaScriptEnabled: Boolean = true,
@@ -33,4 +35,5 @@ data class WebViewSettings(
     val mediaPlaybackRequiresUserGesture: Boolean = true,
     val transparentBackground: Boolean = false,
     val captureTouchGestures: Boolean = false,
+    val iosPlacedAsOverlay: Boolean? = null,
 )

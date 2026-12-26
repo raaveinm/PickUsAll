@@ -1,6 +1,7 @@
 package com.raaveinm.picasso.data.sync
 
 import com.raaveinm.core.database.dao.AccountDao
+import com.raaveinm.core.database.entities.server.Servers
 import com.raaveinm.core.datastore.auth.UserAuthToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +20,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Keeps one rule: while nobody is signed in, the cache holds nothing about an account
- * (messages, conversations, contacts, friends, libraries - see [AccountDao]).
+ * (messages, conversations, contacts, friends, libraries - see [AccountDao]). Deferred
+ * outgoing messages belonging to other servers remain available to their original sender.
  *
  * It watches the session instead of being called from logout, so every way of losing
  * the session is covered the same: the user signing out, the server rejecting the
@@ -30,7 +32,7 @@ import kotlinx.coroutines.launch
  * session went away would otherwise put rows back after the wipe.
  */
 class SignedOutCacheGuard(
-    private val session: Flow<UserAuthToken?>,
+    private val selectedSession: Flow<Pair<Servers?, UserAuthToken?>>,
     private val syncCoordinator: SyncCoordinator,
     private val accountDao: AccountDao,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -41,19 +43,19 @@ class SignedOutCacheGuard(
     fun start() {
         if (job != null) return
         job = scope.launch {
-            session
-                .map { it == null }
+            selectedSession
+                .map { (server, token) -> server?.id to (token == null) }
                 .distinctUntilChanged()
                 // collect, not collectLatest: a quick re-login must not cancel the wipe
                 // and leave the previous account's data to the next one.
-                .collect { signedOut -> if (signedOut) wipe() }
+                .collect { (serverId, signedOut) -> if (signedOut) wipe(serverId) }
         }
     }
 
-    private suspend fun wipe() {
+    private suspend fun wipe(serverId: Long?) {
         try {
             syncCoordinator.awaitIdle()
-            accountDao.wipeAccountData()
+            accountDao.wipeAccountData(serverId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

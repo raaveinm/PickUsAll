@@ -372,6 +372,9 @@ private fun PrivateStoreScreen(
                     }
                 }
             }
+
+            // gallery
+
             if (galleryItems.isNotEmpty()) {
                 item {
                     ImageGallery(
@@ -635,6 +638,7 @@ private fun WebViewRender(
         baseUrl = STORE_DESCRIPTION_BASE_URL,
         settings = WebViewSettings(
             transparentBackground = true,
+            iosPlacedAsOverlay = false,
             captureTouchGestures = true,
             // The CSP permits only our scroll bridge; scripts in the store HTML remain blocked.
             javaScriptEnabled = true,

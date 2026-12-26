@@ -423,7 +423,7 @@ class ChatIntegrationTest {
             connected.value = true
         }
 
-        override suspend fun send(envelope: ChatEnvelope): Boolean {
+        override suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean {
             if (!connected.value) return false
             sent += envelope
             return true

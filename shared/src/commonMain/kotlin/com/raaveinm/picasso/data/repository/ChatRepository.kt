@@ -112,8 +112,11 @@ class ChatRepository(
     suspend fun attemptSend(localMessageId: Long) {
         val row = chatDao.getMessage(localMessageId) ?: return
         if (row.status != MessageStatus.PENDING || row.remoteId != null) return
-        val conversationRemoteId = chatDao.remoteIdOf(row.conversationId) ?: return
+        val context = activeServer.current() ?: return
+        if (row.senderSteamId != context.selfSteamId) return
+        val conversationRemoteId = chatDao.remoteIdOnServer(row.conversationId, context.serverId) ?: return
         socket.send(
+            context,
             ChatEnvelope(
                 type = ChatFrameType.CHAT_MESSAGE,
                 chatMessage = OutgoingChat(
@@ -127,8 +130,9 @@ class ChatRepository(
 
     /** After a reconnect: everything still PENDING goes out again, oldest first. */
     suspend fun resendPending(context: ServerContext) {
-        for (pending in chatDao.getPendingOutgoing(context.serverId)) {
+        for (pending in chatDao.getPendingOutgoing(context.serverId, context.selfSteamId)) {
             val sent = socket.send(
+                context,
                 ChatEnvelope(
                     type = ChatFrameType.CHAT_MESSAGE,
                     chatMessage = OutgoingChat(

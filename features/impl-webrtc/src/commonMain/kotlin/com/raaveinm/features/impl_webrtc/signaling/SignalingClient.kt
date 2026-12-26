@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -52,7 +53,13 @@ class SignalingClient : CallSignaling {
             CoroutineExceptionHandler { _, e -> println("SignalingClient: unhandled error: $e") }
     )
 
-    private var session: DefaultClientWebSocketSession? = null
+    private class Connection(
+        val session: DefaultClientWebSocketSession,
+        val token: String,
+        val url: String
+    )
+
+    private val connection = MutableStateFlow<Connection?>(null)
     private val _incoming = MutableSharedFlow<SignalingEnvelope>(extraBufferCapacity = 64)
     override val incoming: SharedFlow<SignalingEnvelope> = _incoming
 
@@ -81,14 +88,15 @@ class SignalingClient : CallSignaling {
      * dev-mode stand-in) is rejected with a 401 on the upgrade.
      */
     suspend fun connect(authToken: String, wsUrl: String) {
-        if (session != null) return
+        if (connection.value != null) return
 
         println("SignalingClient.connect: dialing $wsUrl")
         val newSession = client.webSocketSession(urlString = wsUrl) {
             header("Authorization", "Bearer $authToken")
         }
         println("SignalingClient.connect: handshake complete")
-        session = newSession
+        val opened = Connection(newSession, authToken, wsUrl)
+        connection.value = opened
         _isConnected.value = true
 
         scope.launch {
@@ -111,8 +119,7 @@ class SignalingClient : CallSignaling {
             } finally {
                 // Only clear the state that is still ours: a close() followed by a quick
                 // reconnect must not have the old reader reset the new session's flag.
-                if (session === newSession) {
-                    session = null
+                if (connection.compareAndSet(opened, null)) {
                     _isConnected.value = false
                 }
             }
@@ -120,8 +127,8 @@ class SignalingClient : CallSignaling {
     }
 
     override suspend fun send(envelope: SignalingEnvelope) {
-        val current = session ?: return
-        current.send(Frame.Text(json.encodeToString(envelope)))
+        val current = connection.value ?: return
+        current.session.send(Frame.Text(json.encodeToString(envelope)))
     }
 
     /**
@@ -129,19 +136,19 @@ class SignalingClient : CallSignaling {
      * there is no live socket or send failed, so a caller that keeps its own outbox
      * (chat) can simply leave the message pending and try again after a reconnect.
      */
-    suspend fun sendText(text: String): Boolean {
-        val current = session ?: return false
+    suspend fun sendText(authToken: String, wsUrl: String, text: String): Boolean {
+        val current = connection.value ?: return false
+        if (current.token != authToken || current.url != wsUrl) return false
         return try {
-            current.send(Frame.Text(text))
+            current.session.send(Frame.Text(text))
             true
         } catch (e: CancellationException) { throw e
         } catch (_: Exception) { false }
     }
 
     override fun close() {
-        val current = session
-        session = null
+        val current = connection.getAndUpdate { null }
         _isConnected.value = false
-        scope.launch { current?.close() }
+        scope.launch { current?.session?.close() }
     }
 }

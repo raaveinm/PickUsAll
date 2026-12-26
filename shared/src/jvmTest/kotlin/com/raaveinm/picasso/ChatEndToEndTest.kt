@@ -127,6 +127,7 @@ class ChatEndToEndTest {
 
         // the lost-ack case: the client never saw the ack and sends the very same frame again
         alice.socket.send(
+            alice.context,
             ChatEnvelope(
                 type = ChatFrameType.CHAT_MESSAGE,
                 chatMessage = OutgoingChat(conversation.remoteId.toString(), key, "once")
@@ -199,7 +200,7 @@ class ChatEndToEndTest {
         alice.chat.sendMessage(conversation.aliceLocalId, alice.steamId, "missed 1")
         alice.chat.sendMessage(conversation.aliceLocalId, alice.steamId, "missed 2")
         eventually("alice's messages are acked") {
-            alice.db.getChatDao().getPendingOutgoing(1).isEmpty()
+            alice.db.getChatDao().getPendingOutgoing(1, alice.steamId).isEmpty()
         }
         assertTrue(alice.chat.deleteMessage(doomed))                        // and one deletion bob also missed
         assertEquals(1, bob.db.getChatDao().countMessages(conversation.bobLocalId))   // bob saw none of it

@@ -18,6 +18,24 @@ import androidx.room3.Transaction
  */
 @Dao
 interface AccountDao {
+    @Query(
+        """
+        INSERT OR IGNORE INTO DeferredOutgoing
+            (clientMessageId, serverId, senderSteamId, conversationRemoteId, textMessage, timestamp, status)
+        SELECT m.clientMessageId, c.serverId, m.senderSteamId, c.remoteId, m.textMessage, m.timestamp, m.status
+        FROM MessageData m JOIN Conversations c ON c.id = m.conversationId
+        WHERE m.remoteId IS NULL AND m.status IN ('PENDING', 'FAILED')
+        ORDER BY m.timestamp, m.id
+        """
+    )
+    suspend fun deferOutgoingMessages()
+
+    @Query("DELETE FROM DeferredOutgoing WHERE serverId = :serverId")
+    suspend fun clearDeferredOutgoing(serverId: Long)
+
+    @Query("DELETE FROM DeferredOutgoing")
+    suspend fun clearAllDeferredOutgoing()
+
     @Query("DELETE FROM MessageData")
     suspend fun clearMessages()
 
@@ -81,8 +99,21 @@ interface AccountDao {
     }
 
     @Transaction
-    suspend fun wipeAccountData() {
+    suspend fun prepareServerCache() {
+        deferOutgoingMessages()
         wipeServerData()
+    }
+
+    @Transaction
+    suspend fun wipeAccountData(signedOutServerId: Long? = null) {
+        if (signedOutServerId == null) {
+            clearAllDeferredOutgoing()
+            wipeServerData()
+        } else {
+            // Selecting a server without a session also triggers this wipe. Keep other servers' queues.
+            prepareServerCache()
+            clearDeferredOutgoing(signedOutServerId)
+        }
         clearGameQueue()
         clearSteamFriends()
         clearUserAchievements()

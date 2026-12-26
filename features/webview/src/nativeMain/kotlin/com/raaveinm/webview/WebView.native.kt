@@ -51,7 +51,7 @@ actual fun PlatformWebView(
             } else {
                 UIKitInteropInteractionMode.Cooperative()
             },
-            placedAsOverlay = state.settings.transparentBackground,
+            placedAsOverlay = state.settings.iosPlacedAsOverlay ?: state.settings.transparentBackground,
         ),
         factory = {
             val configuration: WKWebViewConfiguration = WKWebViewConfiguration().apply {

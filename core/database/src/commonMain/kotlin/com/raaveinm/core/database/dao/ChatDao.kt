@@ -155,7 +155,7 @@ interface ChatDao {
      */
     @Transaction
     suspend fun upsertServerConversation(serverId: Long, conversation: ServerConversation, selfSteamId: Long): Long {
-        insertUserStubs(conversation.members.map(::stubUser))
+        ensureUsers(conversation.members + selfSteamId)
         val kind = if (conversation.isDm) "chat" else "palette"
         val existing = findConversation(serverId, conversation.remoteId)
         val localId = if (existing == null) {
@@ -184,7 +184,37 @@ interface ChatDao {
             clearMembers(localId)
             insertMembers(conversation.members.map { PaletteMembers(localId, it) })
         }
+        restoreDeferredOutgoing(serverId, selfSteamId, conversation.remoteId, localId)
         return localId
+    }
+
+    /**
+     * Restore the original UUID and status before sync folds any acknowledged copies into Room.
+     * The caller's transaction also removes the deferred copies.
+     */
+    @Query(
+        """
+        INSERT OR IGNORE INTO MessageData
+            (conversationId, senderSteamId, textMessage, timestamp, status, clientMessageId)
+        SELECT :localId, senderSteamId, textMessage, timestamp, status, clientMessageId
+        FROM DeferredOutgoing
+        WHERE serverId = :serverId AND senderSteamId = :senderSteamId AND conversationRemoteId = :remoteId
+        ORDER BY timestamp, rowid
+        """
+    )
+    suspend fun insertDeferredOutgoing(serverId: Long, senderSteamId: Long, remoteId: Long, localId: Long)
+
+    @Query(
+        "DELETE FROM DeferredOutgoing WHERE serverId = :serverId AND senderSteamId = :senderSteamId " +
+            "AND conversationRemoteId = :remoteId"
+    )
+    suspend fun deleteDeferredOutgoing(serverId: Long, senderSteamId: Long, remoteId: Long)
+
+    @Transaction
+    suspend fun restoreDeferredOutgoing(serverId: Long, senderSteamId: Long, remoteId: Long, localId: Long) {
+        insertDeferredOutgoing(serverId, senderSteamId, remoteId, localId)
+        refreshLastMessage(localId)
+        deleteDeferredOutgoing(serverId, senderSteamId, remoteId)
     }
 
     /**
@@ -298,12 +328,16 @@ interface ChatDao {
     @Query("SELECT * FROM MessageData WHERE id = :id")
     suspend fun getMessage(id: Long): MessageData?
 
+    @Query("SELECT remoteId FROM Conversations WHERE id = :conversationId AND serverId = :serverId")
+    suspend fun remoteIdOnServer(conversationId: Long, serverId: Long): Long?
+
     @Query(
         "SELECT m.id AS id, m.clientMessageId AS clientMessageId, c.remoteId AS conversationRemoteId, " +
                 "m.textMessage AS textMessage FROM MessageData m JOIN Conversations c ON c.id = m.conversationId " +
-                "WHERE c.serverId = :serverId AND m.status = 'PENDING' ORDER BY m.timestamp ASC, m.id ASC"
+                "WHERE c.serverId = :serverId AND m.senderSteamId = :senderSteamId " +
+                "AND m.status = 'PENDING' AND m.remoteId IS NULL ORDER BY m.timestamp ASC, m.id ASC"
     )
-    suspend fun getPendingOutgoing(serverId: Long): List<PendingOutgoing>
+    suspend fun getPendingOutgoing(serverId: Long, senderSteamId: Long): List<PendingOutgoing>
 
     /** Only touches a row that has no server id yet - a confirmed message never goes back to FAILED. */
     @Query("UPDATE MessageData SET status = :status WHERE clientMessageId = :clientMessageId AND remoteId IS NULL")

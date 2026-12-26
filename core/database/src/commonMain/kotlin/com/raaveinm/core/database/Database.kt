@@ -28,6 +28,7 @@ import com.raaveinm.core.database.entities.api.user.UserAchievements
 import com.raaveinm.core.database.entities.api.user.Users
 import com.raaveinm.core.database.entities.chat.Chats
 import com.raaveinm.core.database.entities.chat.Conversations
+import com.raaveinm.core.database.entities.chat.DeferredOutgoing
 import com.raaveinm.core.database.entities.chat.MessageData
 import com.raaveinm.core.database.entities.chat.PaletteMembers
 import com.raaveinm.core.database.entities.chat.Palettes
@@ -41,7 +42,7 @@ import com.raaveinm.core.database.entities.social.PaletteInvites
     // server
     Servers::class,
     // chat
-    Chats::class, Conversations::class, MessageData::class, PaletteMembers::class, Palettes::class,
+    Chats::class, Conversations::class, DeferredOutgoing::class, MessageData::class, PaletteMembers::class, Palettes::class,
     //api - games
     Categories::class, GameAchievements::class, GameCategories::class,
     GameDevelopers::class, GameGenres::class, GameMedia::class, GamePublishers::class, Games::class,
@@ -52,7 +53,7 @@ import com.raaveinm.core.database.entities.social.PaletteInvites
     GameQueue::class,
     // social - the contact graph, as the server last described it
     Contacts::class, ContactRequests::class, PaletteInvites::class
-                     ], version = 5)
+                     ], version = 6)
 @ColumnTypeConverters(RoomConverters::class)
 @ConstructedBy(DatabaseConstructor::class)
 abstract class PicassoDatabase : RoomDatabase() {
@@ -145,5 +146,25 @@ val MIGRATION_4_5 = Migration(4, 5) { connection ->
             "`name` TEXT NOT NULL, `inviterSteamId` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
             "PRIMARY KEY(`serverId`, `conversationRemoteId`), " +
             "FOREIGN KEY(`serverId`) REFERENCES `Servers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+    )
+}
+
+val MIGRATION_5_6 = Migration(5, 6) { connection ->
+    connection.execSQL(
+        """
+        CREATE TABLE DeferredOutgoing (
+            clientMessageId TEXT NOT NULL PRIMARY KEY,
+            serverId INTEGER NOT NULL REFERENCES Servers(id) ON DELETE CASCADE,
+            senderSteamId INTEGER NOT NULL,
+            conversationRemoteId INTEGER NOT NULL,
+            textMessage TEXT NOT NULL,
+            timestamp INTEGER NOT NULL,
+            status TEXT NOT NULL
+        )
+        """.trimIndent()
+    )
+    connection.execSQL(
+        "CREATE INDEX index_DeferredOutgoing_serverId_senderSteamId_conversationRemoteId " +
+            "ON DeferredOutgoing (serverId, senderSteamId, conversationRemoteId)"
     )
 }

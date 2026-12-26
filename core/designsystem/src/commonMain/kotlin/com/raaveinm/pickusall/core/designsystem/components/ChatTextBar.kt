@@ -1,15 +1,20 @@
 package com.raaveinm.pickusall.core.designsystem.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -42,12 +47,15 @@ import com.raaveinm.pickusall.core.designsystem.theme.Shapes
 @Composable
 fun ChatTextBar(
     modifier: Modifier = Modifier,
-    textFieldState: TextFieldState = rememberTextFieldState(),
+    textFieldState: TextFieldState = rememberTextFieldState("s"),
     onKeyboardAction: ()->Unit = {},
     hint: String = "sample",
     onCallClicked: () -> Unit = { },
     callState: Boolean = false
 ) {
+    val size by animateDpAsState(
+        targetValue = if (textFieldState.text.length < 32) 60.dp else 1.dp
+    )
     val duration = 250
     val animatedColor by animateColorAsState(
         targetValue = if (!callState) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.errorContainer,
@@ -62,20 +70,49 @@ fun ChatTextBar(
         animationSpec = tween(duration)
     )
 
-    Box(modifier) {
-        Box(
-            modifier = Modifier.padding(start = if (textFieldState.text.length < 32) 60.dp else 0.dp),
-            contentAlignment = Alignment.Center
-        ) {
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.sizeIn(minWidth = size, minHeight = 24.dp)) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = textFieldState.text.length < 32,
+                modifier = Modifier.align(Alignment.Center),
+                enter = expandHorizontally(animationSpec = tween(200), expandFrom = Alignment.Start),
+                exit = shrinkHorizontally(animationSpec = tween(200), shrinkTowards = Alignment.Start)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(Shapes.circleShape)
+                        .background(animatedColor)
+                        .clickable { onCallClicked() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Call,
+                        tint = tintColor,
+                        contentDescription = "onCall",
+                        modifier = Modifier.rotate(rotationAnimation)
+                    )
+                }
+            }
+        }
+
+        Box(contentAlignment = Alignment.Center) {
             val textStyle = MaterialTheme.typography.bodyMedium
             Box(
                 Modifier
                     .clip(Shapes.roundedSmoother)
                     .background(TextFieldDefaults.colors().focusedContainerColor)
+                    .animateContentSize()
             ) {
                 TextField(
                     state = textFieldState,
-                    modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(end = Dimensions.large),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth()
+                        .padding(end = Dimensions.large),
                     textStyle = textStyle,
                     placeholder = { Text(hint) },
                     onKeyboardAction = { onKeyboardAction() },
@@ -90,11 +127,9 @@ fun ChatTextBar(
                 )
             }
 
-            AnimatedVisibility(
-                visible = !textFieldState.text.isEmpty(),
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = Dimensions.small)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = textFieldState.text.isNotEmpty(),
+                modifier = Modifier.padding(end = Dimensions.small).align(Alignment.CenterEnd)
             ) {
                 Box(
                     modifier = Modifier
@@ -113,24 +148,6 @@ fun ChatTextBar(
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-            }
-        }
-
-        AnimatedVisibility (textFieldState.text.length < 32, Modifier.align(Alignment.CenterStart)) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(Shapes.circleShape)
-                    .background(animatedColor)
-                    .clickable { onCallClicked() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Call,
-                    tint = tintColor,
-                    contentDescription = "onCall",
-                    modifier = Modifier.rotate(rotationAnimation)
-                )
             }
         }
     }

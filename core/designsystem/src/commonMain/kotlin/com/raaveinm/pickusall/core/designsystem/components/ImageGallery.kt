@@ -118,7 +118,7 @@ fun ImageGallery(
             val pageModifier: Modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(GALLERY_ASPECT_RATIO)
-                .clip(Shapes.roundedSmoother)
+                .clip(Shapes.roundedExtraSmall)
             when (val item: MediaGalleryItem = items[page]) {
                 is MediaGalleryItem.Image -> ImageUtility(
                     imageUrl = item.url,
@@ -126,7 +126,7 @@ fun ImageGallery(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) { openItem(page) },
-                    contentScale = ContentScale.Fit,
+                    contentScale = ContentScale.Crop,
                 )
                 is MediaGalleryItem.Movie -> GalleryMoviePage(
                     movie = item,
@@ -263,7 +263,7 @@ private fun GalleryMoviePlayback(
             exit = fadeOut(animationSpec = tween(durationMillis = 400)),
             modifier = Modifier.align(Alignment.BottomEnd).padding(Dimensions.small).zIndex(1.3f)
         ) {
-            val buttonColors: IconButtonColors = IconButtonColors(
+            val buttonColors = IconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .64f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 disabledContainerColor = MaterialTheme.colorScheme.surface,

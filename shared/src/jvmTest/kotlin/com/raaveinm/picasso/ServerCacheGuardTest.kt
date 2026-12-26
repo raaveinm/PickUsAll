@@ -7,11 +7,22 @@ package com.raaveinm.picasso
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.raaveinm.core.database.PicassoDatabase
+import com.raaveinm.core.database.entities.chat.MessageData
 import com.raaveinm.core.database.entities.chat.ServerConversation
+import com.raaveinm.core.database.entities.chat.ServerMessage
 import com.raaveinm.core.database.entities.server.Servers
 import com.raaveinm.core.datastore.auth.createSettingsDataStore
 import com.raaveinm.core.datastore.settings.ServerSettingsStore
+import com.raaveinm.core.model.chat.MessageStatus
+import com.raaveinm.picasso.data.repository.ChatRepository
+import com.raaveinm.picasso.data.server.ChatEnvelope
+import com.raaveinm.picasso.data.server.ChatTransport
+import com.raaveinm.picasso.data.server.ConversationsApi
+import com.raaveinm.picasso.data.server.ServerContext
+import com.raaveinm.picasso.data.server.ServerContextSource
 import com.raaveinm.picasso.data.sync.ServerCacheGuard
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -39,7 +51,9 @@ class ServerCacheGuardTest {
     private val friend = 200L
 
     private val dbFile: File = File.createTempFile("picasso-guard-test", ".db")
-    private val db: PicassoDatabase = Room.databaseBuilder<PicassoDatabase>(name = dbFile.absolutePath)
+    private var db = openDatabase()
+
+    private fun openDatabase(): PicassoDatabase = Room.databaseBuilder<PicassoDatabase>(name = dbFile.absolutePath)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
@@ -109,6 +123,79 @@ class ServerCacheGuardTest {
 
         assertEquals(0, conversationsOfServerOne())
         assertEquals(2L, settings.settings.first().cachedServerId)
+    }
+
+    @Test
+    fun `unsent messages survive switching to a signed out server and reopening the database`() = runBlocking {
+        seedServersAndChat()
+        settings.markCacheOwner(1L)
+        val original = checkNotNull(db.getChatDao().localIdOf(1L, 10L))
+        db.getChatDao().insertMessage(MessageData(
+            conversationId = original, senderSteamId = self, textMessage = "queued",
+            timestamp = 1L, status = MessageStatus.PENDING, clientMessageId = "queued-id"
+        ))
+        db.getChatDao().insertMessage(MessageData(
+            conversationId = original, senderSteamId = self, textMessage = "failed",
+            timestamp = 2L, status = MessageStatus.FAILED, clientMessageId = "failed-id"
+        ))
+        db.getChatDao().applyServerMessages(original, listOf(ServerMessage(11L, self, "sent-id", "sent", 3L)))
+
+        val guard = guard()
+        guard.start()
+        withTimeout(5_000) { guard.readyFor.first { it == 1L } }
+        selected.value = 2L
+        withTimeout(5_000) { guard.readyFor.first { it == 2L } }
+        db.getAccountDao().wipeAccountData(signedOutServerId = 2L)
+
+        db.close()
+        db = openDatabase()
+        val chat = db.getChatDao()
+        assertTrue(chat.observeChats().first().isEmpty())
+        val conversation = ServerConversation(10L, true, null, listOf(self, friend), true)
+        chat.upsertServerConversation(2L, conversation, self)
+        assertTrue(chat.getPendingOutgoing(2L, self).isEmpty())
+
+        chat.upsertServerConversation(1L, conversation, friend)
+        assertTrue(chat.getPendingOutgoing(1L, friend).isEmpty())
+        val restored = chat.upsertServerConversation(1L, conversation, self)
+        assertEquals("queued-id", chat.getPendingOutgoing(1L, self).single().clientMessageId)
+        assertEquals(MessageStatus.FAILED, chat.findByClientMessageId("failed-id")?.status)
+        assertNull(chat.findByClientMessageId("sent-id"))
+
+        val source = object : ServerContextSource {
+            override val context = MutableStateFlow<ServerContext?>(null)
+        }
+        val context = ServerContext(1L, "http://one.invalid", "ws://one.invalid/ws", "one", self)
+        val sent = mutableListOf<Pair<ServerContext, ChatEnvelope>>()
+        val transport = object : ChatTransport {
+            override val isConnected = MutableStateFlow(true)
+            override val frames = emptyFlow<ChatEnvelope>()
+            override suspend fun awaitSubscriber() = Unit
+            override suspend fun connect(context: ServerContext) = Unit
+            override suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean {
+                sent += context to envelope
+                return true
+            }
+            override fun close() = Unit
+        }
+        HttpClient(OkHttp).use { http ->
+            val repository = ChatRepository(chat, db.getServerDao(), source, ConversationsApi(http), transport)
+            repository.resendPending(context.copy(serverId = 2L))
+            repository.resendPending(context.copy(selfSteamId = friend))
+            assertTrue(sent.isEmpty())
+
+            repository.resendPending(context)
+            val (target, envelope) = sent.single()
+            assertEquals(context, target)
+            assertEquals("queued-id", envelope.chatMessage?.clientMessageId)
+            assertEquals("10", envelope.chatMessage?.conversationId)
+
+            // Sync can reconcile a message whose acknowledgement was missed before switching.
+            chat.applyServerMessages(restored, listOf(ServerMessage(12L, self, "queued-id", "queued", 4L)))
+            repository.resendPending(context)
+            assertEquals(1, sent.size)
+        }
+        assertEquals(2, chat.countMessages(restored))
     }
 
     @Test

@@ -1,35 +1,32 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
+# Pick Us All · приложение (front)
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Клиент Picasso на Kotlin Multiplatform и Compose Multiplatform для Android, iOS и desktop (JVM). Сервер Picasso обслуживает вход через Steam, контакты, чат и сигналинг звонков. Библиотека игр и данные профиля загружаются через Steam API.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+## Запуск
 
-### Running the apps
+Используйте JDK 21 и Gradle Wrapper. Для Android понадобится Android SDK 37, для iOS — macOS с Xcode.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+| Платформа | Команда или точка входа |
+|---|---|
+| Android | `./gradlew :androidApp:assembleDebug`, затем запуск на устройстве или эмуляторе из Android Studio |
+| Desktop | `./gradlew :desktopApp:run` |
+| iOS | Выполнить `cd iosApp && pod install`, открыть `iosApp.xcworkspace` в Xcode и запустить на устройстве или в симуляторе Apple Silicon |
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+Для функций Steam API задайте `STEAM_API_KEY` в `local.properties` или одноимённой переменной окружения. В настройках сервера добавьте и выберите адрес Picasso. Если сохранённый сервер недоступен в списке, приложение выбирает последний добавленный сервер с непустым адресом. Вход через Steam открывает браузер, приложение опрашивает сервер до завершения входа.
 
-### Running tests
+## Код и состояние функций
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+- `shared` содержит экраны, навигацию, репозитории и синхронизацию. `core:database` хранит кэш Room v6 и очередь исходящих сообщений, `core:datastore` — сессии и настройки, `core:model` и `core:designsystem` — модели и UI-компоненты.
+- Библиотека Steam поддерживает поиск и сортировку. Color Picker и личная очередь игр находятся в `shared/ui/canvas`. Экран магазина показывает сведения Steam и рейтинг ProtonDB.
+- Отправка сообщений использует локальную очередь. При смене сервера неподтверждённые сообщения сохраняются для исходного сервера и аккаунта. После подключения клиент догоняет историю и повторяет отправку с исходным идентификатором. В клиенте есть репозиторий контактов и приглашений, часть действий ещё требует UI. Звонки один на один используют `features:impl-webrtc`.
+- `features:notification` показывает локальные уведомления из новых сообщений WebSocket. По умолчанию видны имя отправителя и число новых сообщений. Текст включается в настройках приложения. Фоновая доставка зависит от ОС. [Подробности об уведомлениях](features/notification/README.md)
+- Подтверждение удаления личного чата и очистка кэша на успешный ответ реализованы. Для работы нужен сервер с `DELETE /conversations/{conversationId}`. Текущая версия соседнего сервера этот маршрут не предоставляет.
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+## Проверка
 
----
+```sh
+./gradlew :shared:jvmTest :core:database:jvmTest :core:datastore:jvmTest
+./gradlew :features:notification:jvmTest :features:impl-webrtc:jvmTest
+```
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+Сценарии `ChatIntegrationTest` и `ChatEndToEndTest` запускаются при заданном `PICASSO_TEST_SERVER=host:port` и требуют отдельный сервер с тестовыми сессиями из `TestServer.kt`. Подробности структуры и сборки есть в [технических заметках](CLAUDE.md).

@@ -93,7 +93,7 @@ private val sharedModule = module {
             onIncomingStored = { context, incoming -> get<ChatNotifications>().onIncoming(context, incoming) },
         )
     }
-    single { SignedOutCacheGuard(get<AuthRepository>().session, get(), get()) }
+    single { SignedOutCacheGuard(get<AuthRepository>().selectedSession, get(), get()) }
     single { FriendsRepository(get(), get()) }
     single { AuthRepository(get(), get(), get()) }
     single { KeyBindingRepository(get()) }

@@ -251,14 +251,14 @@ class ChatSyncDaoTest {
         chat.insertMessage(unsent(id, "b", 2, MessageStatus.FAILED, "cb"))
         chat.applyServerMessages(id, listOf(serverMessage(1)))
 
-        val pending = chat.getPendingOutgoing(server)
+        val pending = chat.getPendingOutgoing(server, self)
 
         assertEquals(1, pending.size)
         assertEquals("ca", pending[0].clientMessageId)
         assertEquals(10L, pending[0].conversationRemoteId)      // the id the server knows, not the Room one
 
         chat.updateStatusByClientId("ca", MessageStatus.FAILED)
-        assertTrue(chat.getPendingOutgoing(server).isEmpty())
+        assertTrue(chat.getPendingOutgoing(server, self).isEmpty())
         // a confirmed message can never be marked failed by a late nack
         chat.updateStatusByClientId("c1", MessageStatus.FAILED)
         assertEquals(MessageStatus.SENT, chat.findByClientMessageId("c1")!!.status)

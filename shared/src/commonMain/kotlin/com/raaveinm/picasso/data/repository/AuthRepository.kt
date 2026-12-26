@@ -73,18 +73,19 @@ class AuthRepository(
     private val authTokenStore: AuthTokenStore,
     private val serverSelection: ServerSelection
 ) {
-    /** The selected server and its valid token; null = nothing selected, or signed out there. */
-    val activeSession: Flow<ServerSession?> = serverSelection.server.flatMapLatest { server ->
+    /** Server selection and authentication are emitted together, even for a signed-out server. */
+    val selectedSession: Flow<Pair<Servers?, UserAuthToken?>> = serverSelection.server.flatMapLatest { server ->
         if (server == null) {
-            flowOf(null)
+            flowOf(null to null)
         } else {
             authTokenStore.sessionFor(server.id).map { token ->
-                // An expired token counts as no token: the server would refuse it anyway.
-                token
-                    ?.takeIf { it.isValidAt(System.now().toEpochMilliseconds()) }
-                    ?.let { ServerSession(server, it) }
+                server to token?.takeIf { it.isValidAt(System.now().toEpochMilliseconds()) }
             }
         }
+    }
+
+    val activeSession: Flow<ServerSession?> = selectedSession.map { (server, token) ->
+        if (server == null || token == null) null else ServerSession(server, token)
     }
 
     val session: Flow<UserAuthToken?> = activeSession.map { it?.token }.distinctUntilChanged()

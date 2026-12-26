@@ -33,7 +33,7 @@ interface ChatTransport {
      * is not an error: the outbox keeps the message PENDING and the sync layer resends after
      * the next reconnect.
      */
-    suspend fun send(envelope: ChatEnvelope): Boolean
+    suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean
 
     fun close()
 }
@@ -61,7 +61,7 @@ class ChatSocket(private val signaling: SignalingClient) : ChatTransport {
 
     override suspend fun connect(context: ServerContext) = signaling.connect(context.token, context.wsUrl)
 
-    override suspend fun send(envelope: ChatEnvelope): Boolean = signaling.sendText(json.encodeToString(envelope))
+    override suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean = signaling.sendText(context.token, context.wsUrl, json.encodeToString(envelope))
 
     override fun close() = signaling.close()
 }

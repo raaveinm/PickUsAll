@@ -94,7 +94,7 @@ class ChatDeletionTest {
 
         override suspend fun awaitSubscriber() = Unit
         override suspend fun connect(context: ServerContext) = Unit
-        override suspend fun send(envelope: ChatEnvelope): Boolean = false
+        override suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean = false
         override fun close() = Unit
     }
 }

@@ -34,7 +34,7 @@ class ChatNotificationDeliveryTest {
         override val frames: Flow<ChatEnvelope> = emptyFlow()
         override suspend fun awaitSubscriber() = Unit
         override suspend fun connect(context: ServerContext) = Unit
-        override suspend fun send(envelope: ChatEnvelope): Boolean = false
+        override suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean = false
         override fun close() = Unit
     }
     private val repository: ChatRepository = ChatRepository(db.getChatDao(), db.getServerDao(), source, ConversationsApi(http), socket)

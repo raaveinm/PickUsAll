@@ -63,7 +63,7 @@ class MigrationFrom4Test {
             val db = Room.databaseBuilder<PicassoDatabase>(name = file.absolutePath)
                 .setDriver(driver)
                 .setQueryCoroutineContext(Dispatchers.IO)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
             try {
                 // the first query opens the database: migration, then Room's schema validation

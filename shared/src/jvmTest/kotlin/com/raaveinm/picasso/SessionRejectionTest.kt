@@ -145,7 +145,7 @@ class SessionRejectionTest {
             throw IllegalStateException("Handshake exception, expected status code 101 but was 401")
         }
 
-        override suspend fun send(envelope: ChatEnvelope): Boolean = false
+        override suspend fun send(context: ServerContext, envelope: ChatEnvelope): Boolean = false
 
         override fun close() = Unit
     }
