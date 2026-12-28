@@ -1,15 +1,5 @@
 @file:Suppress("UnstableApiUsage")
 
-include(":features:notification")
-include(":features:webview")
-include(":core:datastore")
-include(":features:impl-webrtc")
-include(":core:database")
-include(":core:model")
-include(":features:colorpicker")
-include(":core:designsystem")
-
-
 rootProject.name = "PickUsAll"
 
 pluginManagement {
@@ -46,5 +36,17 @@ plugins {
 }
 
 include(":androidApp")
+include(":bridge:native")
+include(":core:application")
+include(":core:database")
+include(":core:datastore")
+include(":core:model")
+include(":core:profile")
+include(":core:steam")
 include(":desktopApp")
-include(":shared")
+include(":features:impl-webrtc")
+include(":features:notification")
+include(":presentation:colorpicker")
+include(":presentation:designsystem")
+include(":presentation:shared")
+include(":presentation:webview")

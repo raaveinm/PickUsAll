@@ -7,7 +7,7 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":shared"))
+    implementation(project(":presentation:shared"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
     implementation(project(":features:notification"))

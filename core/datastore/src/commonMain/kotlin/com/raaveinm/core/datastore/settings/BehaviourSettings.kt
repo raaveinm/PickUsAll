@@ -6,7 +6,7 @@ package com.raaveinm.core.datastore.settings
 
 /**
  * A key combination as stored on disk. Deliberately plain primitives: this module can't depend on
- * Compose, so the UI-side `KeyChord` is mapped to and from this one by `KeyBindingRepository`.
+ * Compose, so the UI-side `KeyChord` is mapped to and from this one by `ComposeKeyBindings`.
  *
  * @param keyCode Compose `Key.keyCode`. Platform-specific encoding - fine, the file is per-device.
  * @param isPrimary Cmd on Apple, Ctrl elsewhere; same meaning as `KeyChord.isPrimary`.

@@ -8,7 +8,7 @@ import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material.MaterialTheme
 import com.raaveinm.features.notification.desktopNotificationModule
 import com.raaveinm.features.notification.NotificationService
-import com.raaveinm.picasso.data.sync.MessagingRuntime
+import com.raaveinm.features.notification.BackgroundConnection
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,7 +84,7 @@ fun main() {
 
     val behaviourSettingsStore: BehaviourSettingsStore = GlobalContext.get().get()
 
-    val runtime: MessagingRuntime = GlobalContext.get().get()
+    val runtime: BackgroundConnection = GlobalContext.get().get()
     val notifications: NotificationService = GlobalContext.get().get()
     // Desktop keeps the socket even when hiding the window stops its UI lifecycle.
     runtime.acquire("desktop_process")

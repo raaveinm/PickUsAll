@@ -11,7 +11,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":shared"))
+    implementation(project(":presentation:shared"))
     implementation(project(":core:database"))
     implementation(project(":features:notification"))
     implementation(project(":core:datastore"))

@@ -55,6 +55,9 @@ kotlin {
     }
 
     jvm()
+    macosArm64()
+    linuxX64()
+    mingwX64()
 
     // Source set declarations.
     // Declaring a target automatically creates a source set with the same name. By default, the

@@ -16,6 +16,6 @@ data class GetOwnedGamesResponse(
 @Serializable
 data class OwnedGamesBody(
     @SerialName("game_count")
-    val gameCount: Int = 0,
+    val gameCount: Int? = null,
     val games: List<OwnedGame> = emptyList()
 )
