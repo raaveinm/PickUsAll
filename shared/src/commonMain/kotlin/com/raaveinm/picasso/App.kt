@@ -265,7 +265,6 @@ private fun AppContent(
                 startDestination = Canvas
             ) {
                 composable<Canvas> {
-//                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
                     CanvasScreen(
                         modifier = Modifier,
                         topNavModifier = Modifier.padding(PlatformSpecificDim.systemBarsPadding),

@@ -99,11 +99,8 @@ fun ChatWithUserScreen(
         }
     }
 
-    Box(modifier.imePadding()) {
-//        Box(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).height(124.dp)
-//            .zIndex(.8f).background(MaterialTheme.colorScheme.dissolveWithSurface))
-//        Box(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(124.dp)
-//            .zIndex(.8f).background(MaterialTheme.colorScheme.dissolveWithInverseOnSurface))
+    Box(modifier.zIndex(.8f).imePadding()) {
+
         Row(
             modifier = systemBarModifier
                 .align(Alignment.TopCenter)
