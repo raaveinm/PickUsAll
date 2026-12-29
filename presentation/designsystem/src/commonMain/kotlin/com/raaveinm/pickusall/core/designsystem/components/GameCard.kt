@@ -1,19 +1,19 @@
 package com.raaveinm.pickusall.core.designsystem.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,7 +35,7 @@ fun GameCard(
     sourceSize: String = GameCardSize.LIBRARY_600_X_900,
     text: String? = "blep",
     onClick: (() -> Unit)? = null,
-    enableGlowEffect: Boolean = true
+    enableGlowEffect: Boolean = false
 ) {
     val imageLink =
         "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/$gameId/$sourceSize"
@@ -67,15 +67,12 @@ fun GameCard(
         // Low Bar Text Chip
         ///////////////////////////////////////////////
 
-        Card(
-            modifier = Modifier.sizeIn(maxWidth = 128.dp, minHeight =  24.dp).padding(horizontal = 12.dp),
-            shape = RoundedCornerShape(Shapes.SMALL_SHAPE),
-            colors = CardColors(
-                containerColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .84f),
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                disabledContentColor = MaterialTheme.colorScheme.surface
-            ),
+        Box(
+            modifier = Modifier
+                .sizeIn(minWidth = 128.dp, minHeight =  32.dp)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))),
+            contentAlignment = Alignment.BottomCenter,
             content = {
                 Text(
                     text = text,
@@ -84,7 +81,8 @@ fun GameCard(
                     maxLines = 1,
                     softWrap = true,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         )

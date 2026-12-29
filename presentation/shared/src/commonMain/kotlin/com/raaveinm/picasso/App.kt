@@ -304,7 +304,6 @@ private fun AppContent(
                     )
                 }
                 composable<Friends> {
-//                    if (visualSettings.isSteamPFProfileBackground) { SteamPFB(backgroundOwner, apiClient) }
 
                     FriendScreen(
                         modifier = Modifier

@@ -63,7 +63,8 @@ target_link_libraries(picassoQt PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent picass
 target_compile_definitions(picassoQt PRIVATE PICASSO_PROPERTIES="${PROJECT_SOURCE_DIR}/local.properties")
 
 qt_add_executable(picassoDesktop apps/desktopApp/main.cpp)
-qt_add_resources(picassoDesktop shell PREFIX "/" BASE apps/desktopApp FILES apps/desktopApp/Main.qml)
+file(GLOB desktopUi CONFIGURE_DEPENDS "apps/desktopApp/*.qml" "apps/desktopApp/*.js")
+qt_add_resources(picassoDesktop shell PREFIX "/" BASE apps/desktopApp FILES ${desktopUi})
 target_link_libraries(picassoDesktop PRIVATE picassoQt Qt6::Quick)
 
 add_executable(qmlTest bridge/qt/qml_test.cpp)

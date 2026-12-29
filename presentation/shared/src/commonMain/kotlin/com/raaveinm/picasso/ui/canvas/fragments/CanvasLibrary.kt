@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import com.raaveinm.pickusall.core.designsystem.components.ScrollBar
 import com.raaveinm.pickusall.core.designsystem.components.SqueezedSearchBar
 import com.raaveinm.pickusall.core.designsystem.theme.Dimensions
 import com.raaveinm.pickusall.core.designsystem.theme.PlatformSpecificDim
+import com.raaveinm.pickusall.core.designsystem.theme.Shapes
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -109,7 +111,7 @@ fun CanvasLibrary(
 //                                libraryRedirect(game.appId, uriHandler)
                                 onStorePageOpened(game.appId)
                             }
-                        ),
+                        ).padding(Dimensions.extraSmall).clip(Shapes.roundedSmall),
                         gameId = game.appId,
                         text = game.name
                     )
