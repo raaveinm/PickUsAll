@@ -75,13 +75,16 @@ class ApiClient(private val httpClient: HttpClient, private val steamApi: String
     // User's friend list fetch
     ///////////////////////////////////////////////
 
-    suspend fun getFriendList(steamId: Long): List<Friend> =
-        httpClient.get("https://api.steampowered.com/ISteamUser/GetFriendList/v0001/") {
+    suspend fun getFriendList(steamId: Long): List<Friend> {
+        val result = httpClient.get("https://api.steampowered.com/ISteamUser/GetFriendList/v0001/") {
             parameter("key", steamApi)
             parameter("steamid", steamId)
             parameter("relationship", "friend")
             parameter("format", "json")
-        }.body<GetFriendListResponse>().friendsList?.friends.orEmpty()
+        }
+        if (!result.status.isSuccess()) throw LibraryError.Unavailable()
+        return result.body<GetFriendListResponse>().friendsList?.friends ?: throw LibraryError.Private()
+    }
 
     ///////////////////////////////////////////////
     // User's owned games fetch

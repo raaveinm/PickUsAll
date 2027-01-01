@@ -1,13 +1,11 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import "Mock.js" as Mock
 
 Rectangle {
     id: tile
-    required property int who
-    property var person: Mock.people[who]
-    property string detail: person.subtitle
+    required property var person
+    property string detail: person.subtitle || ""
     property bool active: false
     signal chosen()
     implicitHeight: 72
@@ -23,7 +21,7 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 5
-            Label { text: tile.person.name; font.pixelSize: 16; font.weight: Font.DemiBold }
+            Label { text: tile.person.name; textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 16; font.weight: Font.DemiBold }
             Label { text: tile.detail; textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; color: "#a6adbf" }
         }
     }

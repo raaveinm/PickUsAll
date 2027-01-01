@@ -6,30 +6,10 @@ import com.raaveinm.picasso.data.repository.AuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 
 //
 // Created by Kirill "Raaveinm" on 10/9/26.
 //
-
-data class ServerContext(
-    val serverId: Long,
-    val baseUrl: String,
-    val wsUrl: String,
-    val token: String,
-    val selfSteamId: Long
-)
-
-/**
- * Where the rest of the data layer learns which server it is talking to. An interface so
- * the sync logic can be exercised against a fixed server without a settings database and
- * a login session behind it.
- */
-interface ServerContextSource {
-    val context: Flow<ServerContext?>
-
-    suspend fun current(): ServerContext? = context.first()
-}
 
 /**
  * The selected server ([ServerSelection]) joined with *its* login session. Null means

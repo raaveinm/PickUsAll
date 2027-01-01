@@ -5,6 +5,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
 //
@@ -48,6 +49,8 @@ internal suspend inline fun <T> apiCall(
         val message = runCatching { response.body<ErrorBody>().message }.getOrNull()
         ApiResult.Rejected(response.status.value, message)
     }
+} catch (e: CancellationException) {
+    throw e
 } catch (e: Exception) {
     ApiResult.Unavailable(e)
 }

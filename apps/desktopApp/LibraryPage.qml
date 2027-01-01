@@ -22,7 +22,26 @@ Item {
                 color: "#b4b8ff"
             }
             Item { Layout.fillWidth: true }
-            Label { visible: hub.width > 530; text: "Steam  ·  raaveinm"; color: "#b5bbcc"; font.pixelSize: 14 }
+            ActionChip {
+                text: hub.viewing.name
+                Layout.maximumWidth: 190
+                onClicked: hub.publicProfile(hub.viewing)
+            }
+            ActionChip {
+                visible: hub.viewing.id !== hub.steam.account
+                text: "Назад к " + hub.owner.name
+                Layout.maximumWidth: 165
+                onClicked: hub.browse(hub.owner)
+            }
+            ActionChip {
+                visible: !hub.steam.signedIn && hub.viewing.id === hub.steam.account
+                text: hub.steam.waiting ? "Ожидание входа" : "Войти через Steam"
+                primary: true
+                onClicked: {
+                    hub.showProfile(0)
+                    if (!hub.steam.waiting) hub.steam.login()
+                }
+            }
             Button {
                 text: "↻"
                 font.pixelSize: 24

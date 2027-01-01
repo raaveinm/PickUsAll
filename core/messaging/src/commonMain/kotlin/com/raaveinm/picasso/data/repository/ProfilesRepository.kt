@@ -36,7 +36,7 @@ class ProfilesRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            println("ProfilesRepository.hydrateStubs failed: $e")
+            println("ProfilesRepository.hydrateStubs failed")
         }
     }
 
@@ -58,7 +58,7 @@ class ProfilesRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            println("ProfilesRepository.lookup failed: $e")
+            println("ProfilesRepository.lookup failed")
             null
         }
     }

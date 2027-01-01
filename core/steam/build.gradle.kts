@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.androidMultiplatformLibrary)
 }
 
@@ -19,6 +20,8 @@ kotlin {
     sourceSets.commonMain.dependencies {
         api(project(":core:model"))
         api(libs.ktor.client.core)
+        implementation(libs.kotlinx.serialization.json)
+        implementation(project(":core:profile"))
     }
     sourceSets.commonTest.dependencies {
         implementation(libs.kotlin.test)

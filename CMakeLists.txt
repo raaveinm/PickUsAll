@@ -37,14 +37,15 @@ set(library "${outputDir}/${base}${CMAKE_SHARED_LIBRARY_SUFFIX}")
 set(header "${outputDir}/${base}_api.h")
 file(GLOB_RECURSE kotlinSources CONFIGURE_DEPENDS
     "bridge/native/src/*.kt" "core/profile/src/commonMain/*.kt"
-    "core/model/src/commonMain/*.kt" "core/steam/src/commonMain/*.kt")
+    "core/database/src/commonMain/*.kt" "core/database/src/desktopNativeMain/*.kt"
+    "core/messaging/src/commonMain/*.kt" "core/model/src/commonMain/*.kt" "core/steam/src/commonMain/*.kt")
 add_custom_command(OUTPUT "${library}" "${header}"
     COMMAND "${wrapper}" ":bridge:native:link${CMAKE_BUILD_TYPE}Shared${platform}"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     DEPENDS ${kotlinSources} "${wrapper}" gradle/wrapper/gradle-wrapper.properties
         gradle/libs.versions.toml gradle.properties settings.gradle.kts build.gradle.kts
         bridge/native/build.gradle.kts core/profile/build.gradle.kts
-        core/model/build.gradle.kts core/steam/build.gradle.kts
+        core/database/build.gradle.kts core/messaging/build.gradle.kts core/model/build.gradle.kts core/steam/build.gradle.kts
     VERBATIM)
 add_custom_target(nativeCore DEPENDS "${library}" "${header}")
 add_library(picassoCore UNKNOWN IMPORTED)
@@ -57,7 +58,10 @@ add_executable(abiTest bridge/native/abi_test.cpp)
 target_link_libraries(abiTest PRIVATE picassoCore)
 add_test(NAME abi COMMAND abiTest)
 
-add_library(picassoQt STATIC bridge/qt/ProfileController.h bridge/qt/SteamLibrary.cpp)
+add_library(picassoQt STATIC bridge/qt/ProfileController.h bridge/qt/SteamLibrary.cpp bridge/qt/SteamController.cpp bridge/qt/MessagingController.cpp)
+if(APPLE)
+    target_link_libraries(picassoQt PRIVATE "-framework Security" "-framework CoreFoundation")
+endif()
 target_include_directories(picassoQt PUBLIC bridge/qt)
 target_link_libraries(picassoQt PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent picassoCore)
 target_compile_definitions(picassoQt PRIVATE PICASSO_PROPERTIES="${PROJECT_SOURCE_DIR}/local.properties")

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import "Mock.js" as Mock
+import "SteamAssets.js" as Assets
 
 Item {
     id: queuePage
@@ -44,7 +44,7 @@ Item {
                     Image {
                         Layout.preferredWidth: 192
                         Layout.preferredHeight: 90
-                        source: Mock.art(row.modelData.id,"header")
+                        source: Assets.art(row.modelData.id,"header")
                         fillMode: Image.PreserveAspectCrop
                         clip: true
                     }

@@ -1,52 +1,45 @@
 # Notifications
 
-`NotificationService` provides permission checks/requests, show, remove, removeAll and a buffered click stream.
-Register `androidNotificationModule(context)`, `iosNotificationModule()` or `desktopNotificationModule()` in the
-platform Koin entry point. The module does not depend on Room, chat, server sessions or UI navigation.
+`NotificationService` checks and requests permissions, shows and removes notifications, and buffers notification clicks. Register `androidNotificationModule(context)`, `iosNotificationModule()`, or `desktopNotificationModule()` in the platform's Koin entry point. The module has no dependencies on Room, chat, server sessions, or UI navigation.
 
-`shared` owns `ChatNotifications` and `MessagingRuntime`: new live messages are stored first, own/replayed messages
-are filtered. By default the local notification shows the sender name and the count of new messages in the
-current runtime batch. Settings → Application can show the latest message text instead of the count.
-History and catch-up sync never generate notifications. Clicks verify the active server and account, then
-wait for the live connection if the conversation is missing from the local cache.
+## Message delivery
 
-## Android
+The [messaging runtime](../../core/application/src/commonMain/kotlin/com/raaveinm/picasso/data/sync) in `core:application` includes `ChatNotifications` and `MessagingRuntime`. The client stores incoming live messages before evaluating notification rules. It filters out the user's own messages and replays. History loads and catch-up sync never trigger notifications.
 
-`NotificationConnectionService` is a regular started service and returns `START_STICKY`. The visible Activity starts
-it with `startService`; it never calls `startForeground`. UI and service acquire the same connection runtime.
-The service is private, stays independent of the task, and can initialize the runtime after a sticky null-Intent restart.
-Permissions are POST_NOTIFICATIONS (requested through Activity Results), INTERNET and ACCESS_NETWORK_STATE.
-No foreground-service, boot, exact-alarm, or battery-exemption permissions are requested.
+By default, notifications show the sender's name and the number of new messages in the current batch. To show the latest message text instead, enable previews under **Settings → Application**.
 
-This does not bypass Android's background-service limits, Doze, force-stop or vendor battery policies. The OS may
-stop the service and delay receipt until the app/service runs again. There is deliberately no restart alarm loop.
+When you select a notification, the client checks the active server and account. If the conversation is missing from the local cache, the client waits for the live connection.
 
-## Native delivery
+## Android background service
 
-- Android: NotificationManager and immutable PendingIntent; strings are in Android resources.
-- iOS: UNUserNotificationCenter and a retained delegate, registered before Compose UI construction.
-- macOS: a small bundled Swift .app talks directly to UserNotifications. Gradle compiles/signs/packages it on macOS;
-  Swift/Xcode is needed on the build machine only. The installed JVM extracts the helper, which uses JSON lines over
-  private stdin/stdout pipes. The helper has the display name Pick Us All and its own notification permission.
-  Release builds can set `-PnotificationSigningIdentity=...`; sign/notarize the main app with the matching release identity.
-- Windows: the bundled PowerShell 5.1 bridge uses C# WinRT ToastNotificationManager, registers the application display
-  identity in HKCU and a Start-menu shortcut with its AppUserModelID, and forwards Activated events through a queue. No PowerShell modules, network downloads, or shell
-  interpolation of notification content are used. System policy can disable PowerShell/toasts.
-- Linux: GLib `gdbus` calls `org.freedesktop.Notifications` on the session bus and monitors ActionInvoked. Requires
-  gdbus and a notification daemon; persistence and click actions depend on the desktop's advertised capabilities.
+The visible activity starts `NotificationConnectionService` with `startService`. This private service returns `START_STICKY` and runs independently of the activity's task. The UI and service share the same connection runtime. After a sticky restart, the service can initialize the runtime even if Android passes a null intent.
 
-Desktop clicks are supported while the app and bridge are running, including when the window is in the tray.
-Desktop cold-launch activation from old notifications is not registered. Android cold clicks are buffered for the UI.
-Linux/Windows have no standard notification permission dialog equivalent to Apple's; requestPermission checks availability/settings.
+The app requests `POST_NOTIFICATIONS` through the Activity Result API and declares `INTERNET` and `ACCESS_NETWORK_STATE`. It never calls `startForeground` or requests foreground service, boot, exact alarm, or battery exemption permissions.
 
-This is local notification infrastructure. APNs/FCM registration, entitlements and server push delivery are not configured here;
-iOS cannot receive new chat messages over a suspended WebSocket. The existing server/chat protocol and chat_ack are unchanged.
+Android background service limits, Doze, force stops, and vendor battery policies still apply. The OS may stop the service and delay delivery until the app or service runs again. The app does not schedule restart alarms.
+
+## Platform integrations
+
+The desktop integrations below apply to the JVM client. The native Qt client does not yet use this module.
+
+- **Android** uses `NotificationManager` and immutable `PendingIntent` objects. Notification strings come from Android resources.
+- **iOS** uses `UNUserNotificationCenter` and a retained delegate registered before Compose builds the UI.
+- **macOS** uses a bundled Swift helper app that calls UserNotifications directly. Gradle compiles, signs, and packages the helper on macOS. Only the build machine needs Swift and Xcode. The JVM client extracts the helper and exchanges newline-delimited JSON over private standard input and output pipes. The helper uses the display name **Pick Us All** and requests its own notification permission. For release builds, set `-PnotificationSigningIdentity=...` and sign and notarize the main app with the matching identity.
+- **Windows** uses a bundled PowerShell 5.1 bridge and the C# WinRT `ToastNotificationManager`. The bridge registers the app's display identity in `HKCU`, creates a Start menu shortcut with its AppUserModelID, and queues `Activated` events. It requires no additional PowerShell modules or network downloads. The bridge never interpolates notification content into shell commands. System policy may disable PowerShell or toast notifications.
+- **Linux** uses GLib's `gdbus` to call `org.freedesktop.Notifications` on the session bus and monitor `ActionInvoked`. Install `gdbus` and a notification daemon. The desktop environment determines whether notifications persist and support click actions.
+
+Desktop clicks work while the app and bridge are running, including when the app is in the system tray. Old notifications cannot launch a stopped desktop client. Android buffers clicks that start the app until the UI is ready. On Linux and Windows, `requestPermission` checks availability and system settings because neither platform provides a standard permission dialog equivalent to Apple's.
+
+This module handles local notifications. APNs and FCM registration, push entitlements, and server push delivery are outside its scope. On iOS, a suspended WebSocket cannot receive new messages. The existing server protocol and `chat_ack` remain unchanged.
 
 ## Verification
 
-`./gradlew :features:notification:jvmTest :features:notification:compileAndroidMain
-:features:notification:compileKotlinIosSimulatorArm64 :shared:jvmTest :desktopApp:compileKotlin
-:androidApp:compileDebugKotlin :androidApp:processDebugMainManifest`
+Run these commands from the repository root. The iOS task requires macOS and Xcode.
 
-The policy tests cover filtering, grouping and replay; SQLite tests cover persisted-frame deduplication and cold/stale clicks.
-Native UI delivery, revocation, notification click, process death and Doze must also be exercised on their respective OS/device.
+```sh
+./gradlew :features:notification:jvmTest :core:application:jvmTest :presentation:shared:jvmTest
+./gradlew :features:notification:compileAndroidMain :androidApp:compileDebugKotlin :androidApp:processDebugMainManifest
+./gradlew :features:notification:compileKotlinIosSimulatorArm64 :desktopApp:compileKotlin
+```
+
+Policy tests cover filtering, grouping, and replay. SQLite tests cover deduplication of stored messages, clicks that launch the app, and clicks for a previous session. Verify native delivery, permission revocation, notification clicks, process termination, and Doze on the relevant platforms and devices.

@@ -5,8 +5,7 @@ import QtQuick.Layouts
 Item {
     id: settings
     property int section: 0
-    property var servers: ["Picasso EU","Picasso Local"]
-    property int selectedServer: 0
+    required property var hub
     property var sections: ["Серверы","Приложение","Оформление","Поведение"]
     component Option: RowLayout {
         required property string caption
@@ -43,50 +42,14 @@ Item {
                 anchors.margins: 24
                 spacing: 18
                 Label { text: settings.sections[settings.section]; font.pixelSize: 23; font.bold: true }
-                Label { text: "Демо · Изменения действуют только в этом окне"; color: "#aaaec3" }
+                Label { visible: settings.section !== 0; text: "Демо · Изменения действуют только в этом окне"; color: "#aaaec3" }
                 StackLayout {
                     currentIndex: settings.section
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     ColumnLayout {
-                        spacing: 12
-                        RowLayout {
-                            TextField { id: host; placeholderText: "Адрес сервера"; Layout.fillWidth: true }
-                            ActionChip {
-                                text: "Добавить"
-                                primary: true
-                                enabled: host.text.trim().length && !settings.servers.includes(host.text.trim())
-                                onClicked: { settings.servers = settings.servers.concat([host.text.trim()]); host.clear() }
-                            }
-                        }
-                        ListView {
-                            id: serverList
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            model: settings.servers
-                            clip: true
-                            spacing: 8
-                            delegate: RowLayout {
-                                required property int index
-                                required property string modelData
-                                width: serverList.width
-                                RadioButton {
-                                    Layout.fillWidth: true
-                                    text: modelData
-                                    checked: index === settings.selectedServer
-                                    onClicked: settings.selectedServer = index
-                                }
-                                Label { text: (16+index*11)+" мс"; color: "#85d8be" }
-                                ActionChip {
-                                    text: "Удалить"; danger: true; enabled: index !== settings.selectedServer
-                                    onClicked: {
-                                        const i = index
-                                        if (i < settings.selectedServer) settings.selectedServer--
-                                        settings.servers = settings.servers.filter((_,j) => i !== j)
-                                    }
-                                }
-                            }
-                        }
+                        AccountBar { steam: settings.hub.steam; Layout.fillWidth: true }
+                        Item { Layout.fillHeight: true }
                     }
                     ColumnLayout {
                         Option { caption: "Уведомления о сообщениях"; Switch { checked: true } }

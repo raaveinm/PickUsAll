@@ -19,6 +19,7 @@ kotlin {
             implementation(project(":core:model"))
             implementation(project(":core:profile"))
             api(project(":core:steam"))
+            api(project(":core:messaging"))
             implementation(project(":core:database"))
             implementation(project(":core:datastore"))
             implementation(project(":features:notification"))

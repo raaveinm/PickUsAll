@@ -15,6 +15,7 @@ public:
     QString error() const { return message; }
     int total() const { return games.rowCount(); }
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void showAccount(QString id);
     Q_INVOKABLE void orderBy(int index);
     Q_INVOKABLE void search(const QString &text) { setFilterFixedString(text); }
 
@@ -25,6 +26,7 @@ private:
     enum Role { AppId = Qt::UserRole + 1, Name, Minutes, LastPlayed, Icon };
     QString account;
     QStandardItemModel games;
+    quint64 generation = 0;
     bool pending = false;
     QString message;
 };

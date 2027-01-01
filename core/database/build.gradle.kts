@@ -54,6 +54,12 @@ kotlin {
     }
 
     jvm()
+    val desktops = listOf(macosArm64(), linuxX64())
+    applyDefaultHierarchyTemplate()
+    val desktopMain = sourceSets.create("desktopNativeMain") {
+        dependsOn(sourceSets.commonMain.get())
+    }
+    desktops.forEach { it.compilations.getByName("main").defaultSourceSet.dependsOn(desktopMain) }
 
     // Source set declarations.
     // Declaring a target automatically creates a source set with the same name. By default, the
@@ -109,5 +115,7 @@ dependencies {
     add("kspAndroid", libs.androidx.room3.compiler)
     add("kspIosArm64", libs.androidx.room3.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room3.compiler)
+    add("kspMacosArm64", libs.androidx.room3.compiler)
+    add("kspLinuxX64", libs.androidx.room3.compiler)
     add("kspJvm", libs.androidx.room3.compiler)
 }

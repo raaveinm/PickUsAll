@@ -16,13 +16,23 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
     }
+    val messagingMain = sourceSets.create("messagingMain") {
+        dependsOn(desktopNativeMain)
+        dependencies {
+            implementation(project(":core:messaging"))
+            implementation(libs.androidx.room3.runtime)
+            implementation(libs.ktor.client.websockets)
+        }
+    }
     sourceSets {
         macosArm64Main.dependencies { implementation(libs.ktor.client.darwin) }
         linuxX64Main.dependencies { implementation(libs.ktor.client.curl) }
         mingwX64Main.dependencies { implementation(libs.ktor.client.winhttp) }
     }
     desktops.forEach { target ->
-        target.compilations.getByName("main").defaultSourceSet.dependsOn(desktopNativeMain)
+        target.compilations.getByName("main").defaultSourceSet.dependsOn(
+            if (target.name == "mingwX64") desktopNativeMain else messagingMain
+        )
         target.binaries.sharedLib { baseName = "picasso" }
     }
 }

@@ -43,6 +43,14 @@ void SteamLibrary::orderBy(int index) {
     sort(0, index == 0 ? Qt::AscendingOrder : Qt::DescendingOrder);
 }
 
+void SteamLibrary::showAccount(QString id) {
+    ++generation;
+    pending = false;
+    games.removeRows(0, games.rowCount());
+    account = id;
+    refresh();
+}
+
 void SteamLibrary::refresh() {
     if (pending) return;
     auto key = qEnvironmentVariable("STEAM_API_KEY").trimmed();
@@ -55,9 +63,10 @@ void SteamLibrary::refresh() {
     emit stateChanged();
 
     auto *watcher = new QFutureWatcher<LibraryResult>(this);
-    connect(watcher, &QFutureWatcher<LibraryResult>::finished, this, [this, watcher] {
+    connect(watcher, &QFutureWatcher<LibraryResult>::finished, this, [this, watcher, serial = generation] {
         const auto result = watcher->result();
         watcher->deleteLater();
+        if (serial != generation) return;
         switch (result.status) {
         case 0:
             setDynamicSortFilter(false);
